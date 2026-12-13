@@ -31,6 +31,14 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .card .pic{aspect-ratio:1;background:#fff;border-radius:14px;overflow:hidden;display:grid}
 .card .pic svg,.card .pic img{width:100%;height:100%;display:block}
 .card span{font-size:17px}
+.cw{position:relative;display:grid}
+.del{position:absolute;top:6px;right:6px;border:0;border-radius:14px;min-width:36px;height:36px;padding:0 10px;background:var(--ink);color:var(--panel);font-size:14px}
+.card.new .pic{background:transparent;border:3px dashed var(--soft);place-items:center}
+.card.new svg{width:44%;height:auto;fill:none;stroke:var(--mute);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#mkPrev{width:100%;aspect-ratio:1;border-radius:16px;background:#fff;display:block}
+.seg .ib{width:auto;padding:0 16px;font-size:15px}
+.mkwrap{position:relative}
+#mkBusy{position:absolute;inset:0;display:grid;place-items:center;background:rgb(255 255 255/.7);border-radius:16px;color:#3d3346}
 
 #studio{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 268px}
 .stage{display:grid;place-items:center;padding:16px;overflow:hidden}
@@ -102,6 +110,21 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   </aside>
 </main>
 
+<input type="file" id="file" accept="image/*" hidden>
+<div class="sheet" id="maker" hidden>
+  <div class="box">
+    <div class="mkwrap"><canvas id="mkPrev" width="600" height="600"></canvas><div id="mkBusy">Making the picture…</div></div>
+    <div class="row seg" id="mkLevel">
+      <button class="ib" data-l="0" aria-pressed="false">Simple</button>
+      <button class="ib" data-l="1" aria-pressed="true">Medium</button>
+      <button class="ib" data-l="2" aria-pressed="false">Detailed</button>
+    </div>
+    <div class="row">
+      <button class="ib wide" id="mkCancel">Cancel</button>
+      <button class="ib wide" id="mkUse"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Color it</button>
+    </div>
+  </div>
+</div>
 <div class="sheet" id="sheet" hidden>
   <div class="box">
     <img id="showImg" alt="The finished picture">
@@ -395,21 +418,171 @@ const store = (() => {
 const thumbs = {};
 
 /* ---------- gallery ---------- */
+let custom = [];                      // pictures made from photos: {id, name, lines}
+const allArt = () => [...custom, ...ART];
 async function drawGallery() {
- await Promise.all(ART.map(async a => { const r = await store.get(a.id); if (r && r.thumb) thumbs[a.id] = r.thumb; }));
- $('grid').innerHTML = ART.map(a => `<button class="card" data-id="${a.id}">
-   <div class="pic">${thumbs[a.id] ? `<img alt="" src="${thumbs[a.id]}">` : svgDoc(a.svg, '100%', '#3b3530')}</div>
-   <span>${a.name}</span></button>`).join('');
+ custom = (await store.get('customArts')) || [];
+ await Promise.all(allArt().map(async a => { const r = await store.get(a.id); if (r && r.thumb) thumbs[a.id] = r.thumb; }));
+ const pic = a => thumbs[a.id] ? `<img alt="" src="${thumbs[a.id]}">` : a.lines ? `<img alt="" src="${a.lines}">` : svgDoc(a.svg, '100%', '#3b3530');
+ $('grid').innerHTML = `<div class="cw"><button class="card new" id="fromPhoto"><div class="pic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg></div><span>From a photo</span></button></div>` +
+  allArt().map(a => `<div class="cw"><button class="card" data-id="${a.id}"><div class="pic">${pic(a)}</div><span>${a.name}</span></button>${a.lines ? `<button class="del" data-del="${a.id}" aria-label="Remove ${a.name}">✕</button>` : ''}</div>`).join('');
 }
-$('grid').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) openArt(ART.find(a => a.id === b.dataset.id)); });
+$('grid').addEventListener('click', async e => {
+ if (e.target.closest('#fromPhoto')) { $('file').value = ''; $('file').click(); return; }
+ const d = e.target.closest('.del');
+ if (d) {
+  if (!d.classList.contains('arm')) { d.classList.add('arm'); d.textContent = 'Remove?'; setTimeout(() => { d.classList.remove('arm'); d.textContent = '✕'; }, 3000); return; }
+  custom = custom.filter(a => a.id !== d.dataset.del); delete thumbs[d.dataset.del];
+  await store.set('customArts', custom); await store.set(d.dataset.del, null); drawGallery(); return;
+ }
+ const b = e.target.closest('.card'); if (b) openArt(allArt().find(a => a.id === b.dataset.id));
+});
+
+/* ---------- photo -> coloring page ---------- */
+const LEVELS = [{k: 4, b: 5, m: 1400}, {k: 5, b: 4, m: 600}, {k: 7, b: 3, m: 250}];
+function boxBlur(a, N, r) {
+ const t = new Float32Array(a.length);
+ for (let pass = 0; pass < 2; pass++) {
+  for (let y = 0; y < N; y++) { let sum = 0; const row = y * N;          // horizontal
+   for (let x = -r; x <= r; x++) sum += a[row + Math.min(N - 1, Math.max(0, x))];
+   for (let x = 0; x < N; x++) { t[row + x] = sum / (2 * r + 1);
+    sum += a[row + Math.min(N - 1, x + r + 1)] - a[row + Math.max(0, x - r)]; } }
+  for (let x = 0; x < N; x++) { let sum = 0;                              // vertical
+   for (let y = -r; y <= r; y++) sum += t[Math.min(N - 1, Math.max(0, y)) * N + x];
+   for (let y = 0; y < N; y++) { a[y * N + x] = sum / (2 * r + 1);
+    sum += t[Math.min(N - 1, y + r + 1) * N + x] - t[Math.max(0, y - r) * N + x]; } }
+ }
+}
+function kuwahara(ch, N, r) {
+ // summed-area tables for each channel and for brightness^2
+ const W = N + 1, n = N * N, sat = ch.map(() => new Float64Array(W * W)), sq = new Float64Array(W * W), lum = new Float32Array(n);
+ for (let i = 0; i < n; i++) lum[i] = ch[0][i] * .3 + ch[1][i] * .59 + ch[2][i] * .11;
+ for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  const i = y * N + x, j = (y + 1) * W + x + 1;
+  for (let c = 0; c < 3; c++) sat[c][j] = ch[c][i] + sat[c][j - 1] + sat[c][j - W] - sat[c][j - W - 1];
+  sq[j] = lum[i] * lum[i] + sq[j - 1] + sq[j - W] - sq[j - W - 1];
+ }
+ const lsat = new Float64Array(W * W);
+ for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const j = (y + 1) * W + x + 1; lsat[j] = lum[y * N + x] + lsat[j - 1] + lsat[j - W] - lsat[j - W - 1]; }
+ const box = (t, x0, y0, x1, y1) => t[y1 * W + x1] - t[y0 * W + x1] - t[y1 * W + x0] + t[y0 * W + x0];
+ const out = ch.map(() => new Float32Array(n));
+ for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  let bv = Infinity, bq = null;
+  for (const [ax, ay] of [[-r, -r], [0, -r], [-r, 0], [0, 0]]) {
+   const x0 = Math.max(0, x + ax), y0 = Math.max(0, y + ay), x1 = Math.min(N, x + ax + r + 1), y1 = Math.min(N, y + ay + r + 1);
+   const cnt = (x1 - x0) * (y1 - y0), m = box(lsat, x0, y0, x1, y1) / cnt, v = box(sq, x0, y0, x1, y1) / cnt - m * m;
+   if (v < bv) { bv = v; bq = [x0, y0, x1, y1, cnt]; }
+  }
+  const i = y * N + x;
+  for (let c = 0; c < 3; c++) out[c][i] = box(sat[c], bq[0], bq[1], bq[2], bq[3]) / bq[4];
+ }
+ for (let c = 0; c < 3; c++) ch[c].set(out[c]);
+}
+function majority(lab, N, r, need) {
+ const src = lab.slice(), cnt = new Uint16Array(16);
+ for (let y = r; y < N - r; y++) for (let x = r; x < N - r; x++) {
+  const i = y * N + x; cnt.fill(0); let best = src[i], bc = 0;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const v = src[i + dy * N + dx]; if (++cnt[v] > bc) { bc = cnt[v]; best = v; } }
+  if (bc >= need) lab[i] = best;
+ }
+}
+function mergeSmall(lab, N, m) {
+ const n = N * N;
+ for (let pass = 0; pass < 4; pass++) {
+  const seen = new Uint8Array(n); let changed = false;
+  for (let s0 = 0; s0 < n; s0++) {
+   if (seen[s0]) continue;
+   const v = lab[s0], pix = [s0], nb = new Map(); seen[s0] = 1;
+   for (let q = 0; q < pix.length; q++) {
+    const i = pix[q], px = i % N;
+    for (const j of [px > 0 ? i - 1 : -1, px < N - 1 ? i + 1 : -1, i - N, i + N]) {
+     if (j < 0 || j >= n) continue;
+     if (lab[j] === v) { if (!seen[j]) { seen[j] = 1; pix.push(j); } }
+     else nb.set(lab[j], (nb.get(lab[j]) || 0) + 1);
+    }
+   }
+   if (pix.length < m && nb.size) {
+    let best = v, bc = 0; for (const [k, c2] of nb) if (c2 > bc) { bc = c2; best = k; }
+    for (const i of pix) lab[i] = best; changed = true;
+   }
+  }
+  if (!changed) break;
+ }
+}
+function simplify(img, level) {
+ const N = 400, L = LEVELS[level], n = N * N;
+ const c = document.createElement('canvas'); c.width = c.height = N;
+ const x = c.getContext('2d', {willReadFrequently: true});
+ x.fillStyle = '#fff'; x.fillRect(0, 0, N, N);
+ const side = Math.min(img.width, img.height);                 // centre square crop
+ x.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, N, N);
+ const d = x.getImageData(0, 0, N, N).data;
+ const ch = [0, 1, 2].map(o => { const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = d[i * 4 + o]; return a; });
+ for (let it = 0; it < 3; it++) kuwahara(ch, N, L.b);           // flatten texture, keep outlines
+ ch.forEach(a => boxBlur(a, N, 1));
+ // k-means on colors, seeded from brightness quantiles
+ const lum = i => ch[0][i] * .3 + ch[1][i] * .59 + ch[2][i] * .11;
+ const order = Array.from({length: 2000}, (_, j) => Math.floor(j * n / 2000)).sort((a, b) => lum(a) - lum(b));
+ let cen = Array.from({length: L.k}, (_, j) => { const i = order[Math.floor((j + .5) / L.k * order.length)]; return [ch[0][i], ch[1][i], ch[2][i]]; });
+ const lab = new Uint8Array(n);
+ for (let it = 0; it < 8; it++) {
+  const acc = cen.map(() => [0, 0, 0, 0]);
+  for (let i = 0; i < n; i++) {
+   let best = 0, bd = 1e9; const r = ch[0][i], g = ch[1][i], b = ch[2][i];
+   for (let k = 0; k < cen.length; k++) { const q = cen[k], dd = (r - q[0]) ** 2 + (g - q[1]) ** 2 + (b - q[2]) ** 2; if (dd < bd) { bd = dd; best = k; } }
+   lab[i] = best; const A = acc[best]; A[0] += r; A[1] += g; A[2] += b; A[3]++;
+  }
+  cen = acc.map((A, k) => A[3] ? [A[0] / A[3], A[1] / A[3], A[2] / A[3]] : cen[k]);
+ }
+ majority(lab, N, 1, 5); majority(lab, N, 1, 5);
+ mergeSmall(lab, N, L.m);
+ majority(lab, N, 3, 1); majority(lab, N, 3, 1);                 // round off jagged outlines
+ mergeSmall(lab, N, L.m);
+ // borders between regions become thick round lines
+ const out = mk(), o = out.getContext('2d'), f = S / N, r = f * 2;
+ o.fillStyle = '#fff'; o.fillRect(0, 0, S, S); o.fillStyle = '#000'; o.beginPath();
+ const dot = (cx, cy) => { o.moveTo(cx + r, cy); o.arc(cx, cy, r, 0, 6.2832); };
+ for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) {
+  const i = y * N + xx;
+  if (xx < N - 1 && lab[i] !== lab[i + 1]) dot((xx + 1) * f, (y + .5) * f);
+  if (y < N - 1 && lab[i] !== lab[i + N]) dot((xx + .5) * f, (y + 1) * f);
+ }
+ o.fill();
+ return out;
+}
+const mkr = {img: null, level: 1, out: null};
+function remake() {
+ $('mkBusy').hidden = false;
+ setTimeout(() => {
+  mkr.out = simplify(mkr.img, mkr.level);
+  const pv = $('mkPrev').getContext('2d'); pv.drawImage(mkr.out, 0, 0, 600, 600);
+  $('mkBusy').hidden = true;
+ }, 30);
+}
+$('file').addEventListener('change', async () => {
+ const f = $('file').files[0]; if (!f) return;
+ const img = new Image(), url = URL.createObjectURL(f);
+ img.src = url;
+ try { await img.decode(); } catch { URL.revokeObjectURL(url); return; }
+ mkr.img = img; $('mkPrev').getContext('2d').clearRect(0, 0, 600, 600); $('maker').hidden = false; remake();
+});
+$('mkLevel').onclick = e => { const b = e.target.closest('button'); if (!b) return; mkr.level = +b.dataset.l;
+ $('mkLevel').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); remake(); };
+$('mkCancel').onclick = () => { $('maker').hidden = true; };
+$('mkUse').onclick = async () => {
+ if (!mkr.out || !$('mkBusy').hidden) return;
+ const art = {id: 'photo-' + Date.now(), name: 'My photo ' + (custom.length + 1), lines: mkr.out.toDataURL('image/png')};
+ custom = [art, ...custom]; await store.set('customArts', custom);
+ $('maker').hidden = true; openArt(art);
+};
 
 /* ---------- line art -> wall mask ---------- */
 async function loadLines(art) {
  const t = mk(), x = t.getContext('2d', {willReadFrequently: true});
  x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
- if (art.svg) {
+ if (art.svg || art.lines) {
   const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgDoc(art.svg, S, '#000'));
+  img.src = art.lines || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgDoc(art.svg, S, '#000'));
   await img.decode();
   x.drawImage(img, 0, 0, S, S);
  }
