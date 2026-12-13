@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coloring">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f8efe6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Quiet coloring book</title>
+<meta name="claude:search" content="A calm coloring book for children, made for iPad and Apple Pencil. Pick a line drawing of an animal or a scene, then color it with a soft palette using a fill bucket, a pressure-sensitive brush and an eraser that stay inside the lines. Gentle colors, big buttons, no sounds or ads, with undo and saved progress.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f8efe6,#221e26);--panel:light-dark(#fffaf4,#2d2832);--ink:light-dark(#3d3346,#eee7f2);--soft:light-dark(#efe3d6,#3b3541);--mute:light-dark(#857a8c,#ab9fb3);--accent:#8c7bc0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+#gallery{height:100%;overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 40px}
+#gallery h1{font-weight:800;font-size:clamp(30px,5vw,46px);line-height:1.05;margin:8px auto 22px;max-width:1240px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px;max-width:1240px;margin:auto}
+.card{border:0;background:var(--panel);border-radius:22px;padding:12px 12px 10px;display:grid;gap:6px;text-align:center;box-shadow:0 2px 0 var(--soft)}
+.card .pic{aspect-ratio:1;background:#fff;border-radius:14px;overflow:hidden;display:grid}
+.card .pic svg,.card .pic img{width:100%;height:100%;display:block}
+.card span{font-size:17px}
+
+#studio{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 268px}
+.stage{display:grid;place-items:center;padding:16px;overflow:hidden}
+.paper{position:relative;background:#fff;border-radius:20px;box-shadow:0 6px 30px rgb(0 0 0/.08);overflow:hidden;touch-action:none}
+.paper canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#cLines{pointer-events:none}
+.panel{background:var(--panel);padding:max(16px,env(safe-area-inset-top)) 16px 16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.ib{width:52px;height:52px;border-radius:16px;border:0;background:var(--soft);display:grid;place-items:center}
+.ib svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.ib:disabled{opacity:.35}
+.ib.wide{width:auto;padding:0 14px;display:flex;gap:8px;font-size:15px}
+.sizes .ib i{display:block;border-radius:50%;background:currentColor}
+.pal{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sw{aspect-ratio:1;border-radius:50%;border:2px solid rgb(0 0 0/.08);min-height:44px}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--ink)}
+.lbl{font-size:13px;color:var(--mute);margin:0 0 -6px}
+.grow{flex:1}
+
+@media (orientation:portrait),(max-width:760px){
+ #studio{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ .panel{padding:12px 14px max(14px,env(safe-area-inset-bottom));gap:10px}
+ .pal{grid-template-columns:repeat(10,1fr);gap:8px}
+ .grow,.lbl{display:none}
+}
+
+.sheet{position:fixed;inset:0;background:rgb(30 24 36/.55);display:grid;place-items:center;padding:20px;z-index:5}
+.sheet .box{background:var(--panel);border-radius:24px;padding:18px;max-width:min(560px,100%);display:grid;gap:12px;text-align:center}
+.sheet img{width:100%;border-radius:16px;background:#fff;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.sheet p{margin:0;color:var(--mute);font-size:15px}
+.sheet .row{justify-content:center}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:active{transform:scale(.97)}}
+</style>
+</head>
+<body>
+
+<main id="gallery">
+  <h1>What shall we color today?</h1>
+  <div id="grid" class="grid"></div>
+</main>
+
+<main id="studio" hidden>
+  <div class="stage" id="stage">
+    <div class="paper" id="paper">
+      <canvas id="cColor"></canvas><canvas id="cLive"></canvas><canvas id="cLines"></canvas>
+    </div>
+  </div>
+  <aside class="panel">
+    <div class="row">
+      <button class="ib" id="bHome" aria-label="All pictures"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="ib" id="tFill" aria-label="Fill" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z"/><path d="M5 11h14"/><path d="M20 15c1 1.6 1.5 2.6 1.5 3.3a1.5 1.5 0 0 1-3 0c0-.7.5-1.7 1.5-3.3z"/></svg></button>
+      <button class="ib" id="tBrush" aria-label="Brush" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-8 8H6v-6z"/><path d="M11 7l6 6"/></svg></button>
+      <button class="ib" id="tErase" aria-label="Eraser" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 20l-5-5 10-10 7 7-8 8z"/><path d="M8 11l6 6"/><path d="M9 20h11"/></svg></button>
+    </div>
+    <p class="lbl">Brush size</p>
+    <div class="row sizes" id="sizes"></div>
+    <p class="lbl">Colors</p>
+    <div class="pal" id="pal"></div>
+    <div class="grow"></div>
+    <div class="row">
+      <button class="ib" id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="ib" id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+      <button class="ib" id="bInside" aria-label="Stay inside the lines" aria-pressed="true" title="Stay inside the lines"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 12c2-3 6-3 8 0"/></svg></button>
+      <button class="ib" id="bFingers" aria-label="Fingers can draw" aria-pressed="true" title="Fingers can draw"><svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5"/><path d="M12 10V4a1.5 1.5 0 0 1 3 0v6"/><path d="M15 10V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.6L9 15"/></svg></button>
+      <button class="ib" id="bClear" aria-label="Start this picture again"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
+      <button class="ib wide" id="bShow" aria-label="Show my picture"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Done</button>
+    </div>
+  </aside>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="box">
+    <img id="showImg" alt="The finished picture">
+    <p>Grown-ups: press and hold the picture to save it to Photos.</p>
+    <div class="row">
+      <button class="ib wide" id="sKeep">Keep coloring</button>
+      <button class="ib wide" id="sHome">All pictures</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const S = 1200;                       // canvas resolution
+const W = ' fill="#fff"', K = ' fill="#000"';
+const ART = [
+ {id:'cat',name:'Cat',svg:`
+  <path${W} d="M258 332C352 350 384 258 332 216Q316 208 314 224C350 262 334 316 258 306Z"/>
+  <ellipse${W} cx="200" cy="290" rx="90" ry="78"/>
+  <ellipse cx="200" cy="302" rx="45" ry="46"/>
+  <ellipse${W} cx="165" cy="362" rx="25" ry="13"/><ellipse${W} cx="235" cy="362" rx="25" ry="13"/>
+  <path${W} d="M138 128L130 52L190 92Z"/><path${W} d="M262 128L270 52L210 92Z"/>
+  <circle${W} cx="200" cy="162" r="75"/>
+  <path d="M148 104L144 72L170 89M252 104L256 72L230 89"/>
+  <ellipse${K} cx="172" cy="152" rx="9" ry="13"/><ellipse${K} cx="228" cy="152" rx="9" ry="13"/>
+  <path${W} d="M190 178H210L200 189Z"/>
+  <path d="M200 189Q192 203 180 197M200 189Q208 203 220 197"/>
+  <path d="M146 182L98 174M146 193L100 200M254 182L302 174M254 193L300 200"/>`},
+ {id:'fish',name:'Fish',svg:`
+  <path${W} d="M135 145Q185 68 252 148Z"/>
+  <path${W} d="M282 200L356 138Q338 200 356 262Z"/>
+  <path${W} d="M52 200C104 110 250 110 302 200C250 290 104 290 52 200Z"/>
+  <circle${W} cx="108" cy="186" r="16"/><circle${K} cx="111" cy="188" r="6"/>
+  <path d="M150 152Q174 200 150 248"/>
+  <path d="M182 168q16 22 32 0M214 168q16 22 32 0M246 172q12 18 24 0M196 202q16 22 32 0M228 202q16 22 32 0"/>
+  <path${W} d="M172 246Q196 292 230 250Z"/>
+  <path d="M66 208q10 7 20 0"/>
+  <circle cx="52" cy="112" r="12"/><circle cx="34" cy="76" r="8"/><circle cx="58" cy="46" r="5"/>
+  <path d="M10 382Q100 362 200 382T390 382"/>
+  <path d="M312 382Q296 340 316 300M332 382Q348 345 330 318"/>`},
+ {id:'owl',name:'Owl',svg:`
+  <path${W} d="M118 142L106 66L170 112Z"/><path${W} d="M282 142L294 66L230 112Z"/>
+  <ellipse${W} cx="200" cy="215" rx="105" ry="120"/>
+  <ellipse cx="200" cy="264" rx="58" ry="62"/>
+  <path d="M178 240q11 11 22 0q11 11 22 0M167 270q11 11 22 0q11 11 22 0q11 11 22 0M178 300q11 11 22 0q11 11 22 0"/>
+  <path${W} d="M100 188Q78 282 136 318Q128 246 100 188Z"/><path${W} d="M300 188Q322 282 264 318Q272 246 300 188Z"/>
+  <circle${W} cx="160" cy="164" r="36"/><circle${W} cx="240" cy="164" r="36"/>
+  <circle${K} cx="166" cy="170" r="14"/><circle${K} cx="234" cy="170" r="14"/>
+  <path${W} d="M187 196H213L200 222Z"/>
+  <rect${W} x="22" y="328" width="356" height="26" rx="13"/>
+  <ellipse${W} cx="172" cy="332" rx="17" ry="10"/><ellipse${W} cx="228" cy="332" rx="17" ry="10"/>
+  <path${W} d="M326 342Q346 298 384 302Q374 342 326 342Z"/>`},
+ {id:'turtle',name:'Turtle',svg:`
+  <defs><clipPath id="shell"><path d="M70 280C70 110 310 110 310 280Z"/></clipPath></defs>
+  <ellipse${W} cx="120" cy="298" rx="24" ry="34"/><ellipse${W} cx="262" cy="298" rx="24" ry="34"/>
+  <path${W} d="M80 262L40 284L82 284Z"/>
+  <ellipse${W} cx="330" cy="222" rx="44" ry="35"/>
+  <circle${K} cx="344" cy="212" r="6"/><path d="M338 236q11 7 23 -2"/>
+  <path${W} d="M70 280C70 110 310 110 310 280Z"/>
+  <g clip-path="url(#shell)"><path d="M165 182H215L238 222L215 262H165L142 222ZM165 182L138 110M215 182L242 110M142 222H30M238 222H350M165 262L150 300M215 262L230 300"/></g>
+  <rect${W} x="58" y="268" width="264" height="26" rx="13"/>
+  <path d="M20 360H380"/>`},
+ {id:'elephant',name:'Elephant',svg:`
+  <path d="M336 205q26 26 12 60"/>
+  <rect${W} x="150" y="250" width="44" height="96" rx="15"/><rect${W} x="262" y="250" width="44" height="96" rx="15"/>
+  <ellipse${W} cx="232" cy="215" rx="112" ry="82"/>
+  <path${W} d="M78 192C44 242 50 302 82 326Q101 333 101 315C80 292 80 252 110 216Z"/>
+  <circle${W} cx="122" cy="165" r="66"/>
+  <path${W} d="M150 110C232 92 244 236 155 229C173 190 169 148 150 110Z"/>
+  <circle${K} cx="98" cy="150" r="7"/>
+  <path d="M112 204q12 10 24 2"/>
+  <path d="M20 360H380"/>`},
+ {id:'butterfly',name:'Butterfly',svg:`
+  <path${W} d="M200 192C130 58 36 88 58 162C74 214 150 212 200 202Z"/>
+  <path${W} d="M200 192C270 58 364 88 342 162C326 214 250 212 200 202Z"/>
+  <path${W} d="M200 206C130 210 78 262 108 312C140 352 190 292 200 232Z"/>
+  <path${W} d="M200 206C270 210 322 262 292 312C260 352 210 292 200 232Z"/>
+  <circle cx="112" cy="140" r="22"/><circle cx="288" cy="140" r="22"/>
+  <circle cx="156" cy="176" r="11"/><circle cx="244" cy="176" r="11"/>
+  <circle cx="140" cy="276" r="15"/><circle cx="260" cy="276" r="15"/>
+  <ellipse${W} cx="200" cy="222" rx="14" ry="72"/>
+  <path d="M194 128Q180 82 156 70M206 128Q220 82 244 70"/>
+  <circle${W} cx="154" cy="68" r="8"/><circle${W} cx="246" cy="68" r="8"/>
+  <circle${W} cx="200" cy="142" r="20"/>
+  <circle${K} cx="193" cy="140" r="3.5"/><circle${K} cx="207" cy="140" r="3.5"/>`},
+ {id:'snail',name:'Snail',svg:`
+  <path d="M306 196L290 146M330 196L346 146"/>
+  <circle${W} cx="288" cy="140" r="11"/><circle${W} cx="348" cy="140" r="11"/>
+  <rect${W} x="40" y="290" width="300" height="42" rx="21"/>
+  <rect${W} x="290" y="188" width="58" height="144" rx="29"/>
+  <circle${K} cx="308" cy="226" r="5"/><circle${K} cx="330" cy="226" r="5"/>
+  <path d="M306 250q13 11 26 0"/>
+  <circle${W} cx="178" cy="214" r="96"/>
+  <path d="M178 214a12 12 0 1 1 14 10a28 28 0 1 1 -40 -30a48 48 0 1 1 70 62a68 68 0 1 1 -98 -86"/>
+  <path d="M20 360H380"/>`},
+ {id:'whale',name:'Whale',svg:`
+  <path d="M138 138Q132 100 112 82M138 138Q144 96 166 78M138 138V88"/>
+  <circle cx="104" cy="70" r="6"/><circle cx="176" cy="66" r="6"/><circle cx="138" cy="72" r="6"/>
+  <path${W} d="M55 235C55 135 235 120 305 195L356 140Q373 134 371 156L346 225L373 292Q373 312 355 302L305 250C270 312 55 320 55 235Z"/>
+  <path d="M72 262C130 298 230 296 292 252"/>
+  <path d="M110 280L114 268M140 290L142 277M170 294L171 281M200 294L199 281M230 288L227 276"/>
+  <circle${K} cx="108" cy="212" r="8"/>
+  <path d="M66 244q22 12 40 4"/>
+  <path${W} d="M168 268Q196 322 228 278Z"/>
+  <path d="M10 362q30 -24 60 0t60 0t60 0t60 0t60 0t60 0"/>`},
+ {id:'bunny',name:'Bunny',svg:`
+  <ellipse${W} cx="168" cy="92" rx="23" ry="66" transform="rotate(-10 168 92)"/>
+  <ellipse${W} cx="232" cy="92" rx="23" ry="66" transform="rotate(10 232 92)"/>
+  <ellipse cx="167" cy="86" rx="10" ry="40" transform="rotate(-10 167 86)"/>
+  <ellipse cx="233" cy="86" rx="10" ry="40" transform="rotate(10 233 86)"/>
+  <circle${W} cx="122" cy="318" r="22"/>
+  <ellipse${W} cx="200" cy="300" rx="80" ry="74"/>
+  <circle${W} cx="200" cy="182" r="62"/>
+  <ellipse${W} cx="160" cy="368" rx="30" ry="14"/><ellipse${W} cx="240" cy="368" rx="30" ry="14"/>
+  <circle${K} cx="176" cy="174" r="7"/><circle${K} cx="224" cy="174" r="7"/>
+  <path${W} d="M191 196H209L200 206Z"/>
+  <path d="M200 206Q193 218 183 214M200 206Q207 218 217 214"/>
+  <path d="M152 202L118 196M152 210L120 216M248 202L282 196M248 210L280 216"/>
+  <path${W} d="M318 262Q345 250 372 262L345 370Z"/>
+  <path d="M336 284L346 282M340 306L351 304M343 328L350 327"/>
+  <path d="M334 256Q324 222 340 216M345 253Q348 210 362 210M356 256Q372 226 384 234"/>`},
+ {id:'dino',name:'Dinosaur',svg:`
+  <path${W} d="M145 214L162 176L184 208Z"/><path${W} d="M182 205L202 166L224 200Z"/><path${W} d="M222 202L242 168L262 210Z"/>
+  <path${W} d="M135 245Q60 255 24 320Q95 302 150 296Z"/>
+  <rect${W} x="150" y="280" width="38" height="72" rx="13"/><rect${W} x="240" y="280" width="38" height="72" rx="13"/>
+  <ellipse${W} cx="210" cy="260" rx="95" ry="65"/>
+  <path${W} d="M255 228C265 165 275 125 298 103C318 82 366 86 366 116C366 142 334 146 318 140C303 168 302 205 298 248Z"/>
+  <circle${K} cx="334" cy="104" r="6"/>
+  <path d="M344 128q10 4 16 -3"/>
+  <circle cx="186" cy="244" r="11"/><circle cx="222" cy="230" r="7"/><circle cx="172" cy="276" r="7"/><circle cx="240" cy="270" r="9"/>
+  <path d="M20 365H380"/>`},
+ {id:'house',name:'House',svg:`
+  <circle${W} cx="70" cy="70" r="30"/>
+  <path d="M110 70H122M98 98L107 107M70 110V122M42 98L33 107M30 70H18M42 42L33 33M70 30V18M98 42L107 33"/>
+  <path${W} d="M286 92q-2 -26 24 -26q10 -22 34 -10q26 -6 28 20q18 6 10 22Z"/>
+  <rect${W} x="258" y="80" width="32" height="70"/>
+  <path${W} d="M78 182L200 80L322 182Z"/>
+  <rect${W} x="100" y="180" width="200" height="180"/>
+  <path${W} d="M175 360V296A25 25 0 0 1 225 296V360Z"/>
+  <circle${K} cx="216" cy="330" r="4"/>
+  <rect${W} x="120" y="206" width="48" height="48" rx="4"/><path d="M144 206V254M120 230H168"/>
+  <rect${W} x="232" y="206" width="48" height="48" rx="4"/><path d="M256 206V254M232 230H280"/>
+  <circle cx="200" cy="142" r="14"/>
+  <path${W} d="M304 360q-6 -32 20 -32q12 -22 34 -6q26 0 22 38Z"/>
+  <path d="M14 360H386M200 360L190 394M225 360L238 394"/>`},
+ {id:'flower',name:'Flower',svg:`
+  <path d="M200 282C194 232 206 200 200 165"/>
+  <path${W} d="M200 244Q150 226 142 192Q190 194 200 244Z"/>
+  <path${W} d="M200 226Q250 206 258 174Q210 178 200 226Z"/>
+  ${[0,45,90,135,180,225,270,315].map(a=>`<ellipse${W} cx="200" cy="80" rx="22" ry="36" transform="rotate(${a} 200 122)"/>`).join('')}
+  <circle${W} cx="200" cy="122" r="27"/>
+  <rect${W} x="128" y="280" width="144" height="26" rx="7"/>
+  <path${W} d="M140 306H260L246 380H154Z"/>
+  <path d="M164 334q12 -10 24 0t24 0t24 0"/>`},
+ {id:'giraffe',name:'Giraffe',svg:`
+  <path d="M86 228Q66 262 72 300"/><ellipse${W} cx="72" cy="306" rx="8" ry="13"/>
+  <rect${W} x="102" y="248" width="26" height="116" rx="11"/><rect${W} x="140" y="248" width="26" height="116" rx="11"/>
+  <rect${W} x="210" y="248" width="26" height="116" rx="11"/><rect${W} x="248" y="248" width="26" height="116" rx="11"/>
+  <ellipse${W} cx="182" cy="236" rx="102" ry="50"/>
+  <path${W} d="M226 222C244 160 262 112 278 80L318 88C302 130 290 180 284 236Z"/>
+  <path d="M290 62L284 30M308 64L314 32"/><circle${W} cx="284" cy="28" r="7"/><circle${W} cx="314" cy="30" r="7"/>
+  <ellipse${W} cx="276" cy="66" rx="16" ry="8" transform="rotate(-25 276 66)"/>
+  <ellipse${W} cx="318" cy="82" rx="42" ry="25" transform="rotate(22 318 82)"/>
+  <circle${K} cx="308" cy="72" r="5"/><circle${K} cx="348" cy="98" r="3"/>
+  <path d="M330 106q8 4 16 -2"/>
+  <ellipse cx="138" cy="224" rx="17" ry="12"/><ellipse cx="186" cy="212" rx="14" ry="10"/>
+  <ellipse cx="232" cy="244" rx="15" ry="12"/><ellipse cx="164" cy="258" rx="13" ry="10"/><ellipse cx="108" cy="250" rx="9" ry="8"/>
+  <circle cx="270" cy="186" r="9"/><circle cx="282" cy="140" r="8"/><circle cx="262" cy="222" r="7"/><circle cx="294" cy="106" r="6"/>
+  <path d="M20 365H380"/>`},
+ {id:'lion',name:'Lion',svg:`
+  <path${W} d="M262 328Q340 344 336 284"/><ellipse${W} cx="336" cy="272" rx="12" ry="16"/>
+  <ellipse${W} cx="200" cy="318" rx="82" ry="56"/>
+  <path${W} d="${(() => { const n = 14, R = 116, P = i => { const a = i / n * 2 * Math.PI; return `${(200 + R * Math.cos(a)).toFixed(1)} ${(168 + R * Math.sin(a)).toFixed(1)}`; };
+     let d = 'M' + P(0); for (let i = 1; i <= n; i++) d += ` A30 30 0 0 1 ${P(i)}`; return d + 'Z'; })()}"/>
+  <ellipse${W} cx="165" cy="364" rx="26" ry="13"/><ellipse${W} cx="235" cy="364" rx="26" ry="13"/>
+  <circle${W} cx="146" cy="112" r="18"/><circle${W} cx="254" cy="112" r="18"/>
+  <circle${W} cx="200" cy="168" r="72"/>
+  <circle${K} cx="174" cy="156" r="7"/><circle${K} cx="226" cy="156" r="7"/>
+  <ellipse${W} cx="200" cy="198" rx="34" ry="24"/>
+  <path${W} d="M188 184H212L200 196Z"/>
+  <path d="M200 196V206M200 206Q190 216 182 210M200 206Q210 216 218 210"/>
+  <circle${K} cx="180" cy="196" r="2.5"/><circle${K} cx="220" cy="196" r="2.5"/>`},
+ {id:'dog',name:'Dog',svg:`
+  <path${W} d="M266 320Q330 302 322 248Q314 240 306 250Q312 290 260 298Z"/>
+  <ellipse${W} cx="200" cy="300" rx="78" ry="70"/>
+  <ellipse cx="200" cy="304" rx="36" ry="44"/>
+  <ellipse${W} cx="168" cy="364" rx="27" ry="13"/><ellipse${W} cx="232" cy="364" rx="27" ry="13"/>
+  <rect${W} x="150" y="220" width="100" height="18" rx="9"/>
+  <circle${W} cx="200" cy="252" r="11"/>
+  <circle${W} cx="200" cy="160" r="68"/>
+  <ellipse cx="228" cy="150" rx="21" ry="23"/>
+  <path${W} d="M142 112C104 118 98 200 124 216C146 222 152 172 154 132Z"/>
+  <path${W} d="M258 112C296 118 302 200 276 216C254 222 248 172 246 132Z"/>
+  <circle${K} cx="176" cy="152" r="8"/><circle${K} cx="226" cy="152" r="8"/>
+  <ellipse${W} cx="200" cy="192" rx="30" ry="22"/>
+  <ellipse${K} cx="200" cy="180" rx="11" ry="8"/>
+  <path d="M200 188V198M200 198Q190 208 182 202M200 198Q210 208 218 202"/>
+  <path d="M20 377H380"/>`},
+ {id:'frog',name:'Frog',svg:`
+  <ellipse${W} cx="200" cy="342" rx="172" ry="40"/>
+  <path d="M200 342L120 314M200 342L292 318M200 342L200 304"/>
+  <ellipse${W} cx="116" cy="298" rx="52" ry="32"/><ellipse${W} cx="284" cy="298" rx="52" ry="32"/>
+  <ellipse${W} cx="200" cy="255" rx="96" ry="80"/>
+  <ellipse cx="200" cy="280" rx="54" ry="46"/>
+  <circle${W} cx="146" cy="168" r="36"/><circle${W} cx="254" cy="168" r="36"/>
+  <circle${K} cx="149" cy="170" r="14"/><circle${K} cx="251" cy="170" r="14"/>
+  <circle${K} cx="190" cy="208" r="3"/><circle${K} cx="210" cy="208" r="3"/>
+  <path d="M140 226Q200 266 260 226"/>
+  <ellipse${W} cx="160" cy="334" rx="28" ry="12"/><ellipse${W} cx="240" cy="334" rx="28" ry="12"/>
+  <circle cx="330" cy="70" r="16"/><path d="M318 58q-14 -16 -2 -22q8 2 6 16M342 58q14 -16 2 -22q-8 2 -6 16"/>`},
+ {id:'panther',name:'Panther',svg:`
+  <path${W} d="M318 302C384 302 392 228 362 208Q350 202 348 216C370 240 366 284 318 286Z"/>
+  <ellipse${W} cx="225" cy="292" rx="112" ry="48"/>
+  <path d="M296 332Q306 270 258 256"/>
+  <path${W} d="M78 198L70 156L108 184Z"/><path${W} d="M126 184L150 154L152 198Z"/>
+  <ellipse${W} cx="112" cy="232" rx="60" ry="52"/>
+  <ellipse${W} cx="84" cy="334" rx="34" ry="14"/><ellipse${W} cx="148" cy="336" rx="34" ry="14"/>
+  <path${W} d="M78 222Q92 208 106 222Q92 232 78 222Z"/><path${W} d="M120 222Q134 208 148 222Q134 232 120 222Z"/>
+  <ellipse${K} cx="92" cy="221" rx="2.5" ry="7"/><ellipse${K} cx="134" cy="221" rx="2.5" ry="7"/>
+  <path${W} d="M104 246H122L113 257Z"/>
+  <path d="M113 257V264M113 264Q105 272 98 267M113 264Q121 272 128 267"/>
+  <path d="M90 254L52 248M90 262L54 268M136 254L172 248M136 262L170 268"/>
+  <path d="M20 360H380"/>`},
+ {id:'pig',name:'Pig',svg:`
+  <ellipse${W} cx="200" cy="370" rx="160" ry="20"/>
+  <rect${W} x="136" y="328" width="34" height="46" rx="11"/><rect${W} x="230" y="328" width="34" height="46" rx="11"/>
+  <ellipse${W} cx="200" cy="286" rx="96" ry="70"/>
+  <path d="M136 362H170M230 362H264"/>
+  <path d="M294 278q20 -14 16 6q-4 18 16 6"/>
+  <path${W} d="M142 124L126 70L182 102Z"/><path${W} d="M258 124L274 70L218 102Z"/>
+  <ellipse${W} cx="200" cy="170" rx="80" ry="68"/>
+  <circle${K} cx="168" cy="150" r="7"/><circle${K} cx="232" cy="150" r="7"/>
+  <ellipse${W} cx="200" cy="192" rx="34" ry="24"/>
+  <ellipse${K} cx="188" cy="192" rx="5" ry="8"/><ellipse${K} cx="212" cy="192" rx="5" ry="8"/>
+  <path d="M182 222Q200 234 218 222"/>`},
+ {id:'rooster',name:'Rooster',svg:`
+  <path${W} d="M250 232C300 150 362 150 372 202C340 182 300 202 272 252Z"/>
+  <path${W} d="M256 248C320 202 370 222 374 262C342 242 302 252 270 270Z"/>
+  <path${W} d="M256 266C312 262 352 292 346 324C322 292 290 288 262 290Z"/>
+  <path d="M185 318V362M215 318V362M168 374L185 362L202 374M198 374L215 362L232 374"/>
+  <ellipse${W} cx="205" cy="256" rx="76" ry="70"/>
+  <path${W} d="M168 246C200 220 252 230 256 266C232 292 190 292 168 246Z"/>
+  <path d="M192 262q16 6 32 0M200 276q14 5 28 0"/>
+  <path${W} d="M108 120q-8 -30 16 -28q4 -26 28 -14q14 -16 28 8q10 16 -8 26Z"/>
+  <path${W} d="M104 140L70 152L104 164Z"/>
+  <circle${W} cx="140" cy="150" r="42"/>
+  <path${W} d="M108 172q-14 30 6 34q16 -2 8 -32Z"/>
+  <circle${K} cx="128" cy="140" r="6"/>
+  <path d="M20 376H380"/>`},
+ {id:'blank',name:'Blank page',svg:''}
+];
+const COLORS = [
+ ['#f6e7c8','Cream'],['#f2d58a','Butter'],['#f2b880','Apricot'],['#eea08c','Peach'],
+ ['#df8a7b','Coral'],['#e9a9bb','Rose'],['#c8a3c9','Mauve'],['#a9a6d6','Lavender'],
+ ['#8fb1de','Periwinkle'],['#a7d3e6','Sky'],['#7fbfb5','Sea'],['#a8c69f','Sage'],
+ ['#8fa66b','Olive'],['#6e8b5a','Moss'],['#d8c3a5','Sand'],['#a47e64','Cocoa'],
+ ['#7a5544','Chestnut'],['#8b8f9a','Stone'],['#4a4452','Night'],['#ffffff','White']
+];
+const SIZES = [14, 30, 60];
+
+const $ = id => document.getElementById(id);
+const svgDoc = (inner, size, col) =>
+ `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="${size}" height="${size}"><g fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
+const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+
+const paper = $('paper'), stage = $('stage');
+const cColor = $('cColor'), cLive = $('cLive'), cLines = $('cLines');
+[cColor, cLive, cLines].forEach(c => { c.width = c.height = S; });
+const xC = cColor.getContext('2d', {willReadFrequently: true});
+const xL = cLive.getContext('2d'), xN = cLines.getContext('2d');
+const strokeC = mk(), xS = strokeC.getContext('2d');
+const regionC = mk(), xR = regionC.getContext('2d');
+let wall = new Uint8Array(S * S);
+
+const st = {art: null, tool: 'fill', color: COLORS[9][0], size: 1, inside: true, fingers: true, fingersSet: false,
+            undo: [], redo: [], ptr: null, last: null, clip: false, dirty: false};
+
+/* ---------- storage (IndexedDB, optional) ---------- */
+const store = (() => {
+ let p;
+ const open = () => p || (p = new Promise((res, rej) => {
+  const r = indexedDB.open('quiet-coloring', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('pics');
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+ }));
+ return {
+  async get(k) { try { const d = await open(); return await new Promise(res => { const q = d.transaction('pics').objectStore('pics').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } },
+  async set(k, v) { try { const d = await open(); d.transaction('pics', 'readwrite').objectStore('pics').put(v, k); } catch {} }
+ };
+})();
+const thumbs = {};
+
+/* ---------- gallery ---------- */
+async function drawGallery() {
+ await Promise.all(ART.map(async a => { const r = await store.get(a.id); if (r && r.thumb) thumbs[a.id] = r.thumb; }));
+ $('grid').innerHTML = ART.map(a => `<button class="card" data-id="${a.id}">
+   <div class="pic">${thumbs[a.id] ? `<img alt="" src="${thumbs[a.id]}">` : svgDoc(a.svg, '100%', '#3b3530')}</div>
+   <span>${a.name}</span></button>`).join('');
+}
+$('grid').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) openArt(ART.find(a => a.id === b.dataset.id)); });
+
+/* ---------- line art -> wall mask ---------- */
+async function loadLines(art) {
+ const t = mk(), x = t.getContext('2d', {willReadFrequently: true});
+ x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
+ if (art.svg) {
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgDoc(art.svg, S, '#000'));
+  await img.decode();
+  x.drawImage(img, 0, 0, S, S);
+ }
+ const p = x.getImageData(0, 0, S, S).data, out = xN.createImageData(S, S), o = out.data;
+ for (let i = 0, j = 0; i < S * S; i++, j += 4) {
+  const a = 255 - p[j + 1];
+  wall[i] = a > 110 ? 1 : 0;
+  o[j] = 59; o[j + 1] = 53; o[j + 2] = 48; o[j + 3] = a;
+ }
+ xN.clearRect(0, 0, S, S); xN.putImageData(out, 0, 0);
+}
+
+/* ---------- flood region (scanline) ---------- */
+function region(sx, sy) {
+ if (wall[sy * S + sx]) return null;
+ const r = new Uint8Array(S * S), stack = [sx, sy];
+ while (stack.length) {
+  const y = stack.pop(), x = stack.pop(), row = y * S;
+  if (r[row + x] || wall[row + x]) continue;
+  let l = x, rr = x;
+  while (l > 0 && !wall[row + l - 1] && !r[row + l - 1]) l--;
+  while (rr < S - 1 && !wall[row + rr + 1] && !r[row + rr + 1]) rr++;
+  for (let i = l; i <= rr; i++) r[row + i] = 1;
+  for (const ny of [y - 1, y + 1]) {
+   if (ny < 0 || ny >= S) continue;
+   const nr = ny * S; let open = false;
+   for (let i = l; i <= rr; i++) {
+    const ok = !wall[nr + i] && !r[nr + i];
+    if (ok && !open) { stack.push(i, ny); open = true; } else if (!ok) open = false;
+   }
+  }
+ }
+ for (let k = 0; k < 3; k++) {            // grow a little under the line so no white halo
+  const c = r.slice();
+  for (let y = 1; y < S - 1; y++) { const row = y * S;
+   for (let x = 1; x < S - 1; x++) { const i = row + x;
+    if (!c[i] && (c[i - 1] || c[i + 1] || c[i - S] || c[i + S])) r[i] = 1; } }
+ }
+ return r;
+}
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function paintRegion(r, hex) {
+ const [R, G, B] = rgb(hex), d = xC.getImageData(0, 0, S, S), p = d.data;
+ for (let i = 0, j = 0; i < r.length; i++, j += 4) if (r[i]) { p[j] = R; p[j + 1] = G; p[j + 2] = B; p[j + 3] = 255; }
+ xC.putImageData(d, 0, 0);
+}
+function setClip(r) {
+ const d = xR.createImageData(S, S), p = d.data;
+ for (let i = 0, j = 3; i < r.length; i++, j += 4) if (r[i]) p[j] = 255;
+ xR.putImageData(d, 0, 0);
+}
+
+/* ---------- undo ---------- */
+function snap() { st.undo.push(xC.getImageData(0, 0, S, S)); if (st.undo.length > 12) st.undo.shift(); st.redo = []; btns(); }
+function undo() { if (!st.undo.length) return; st.redo.push(xC.getImageData(0, 0, S, S)); xC.putImageData(st.undo.pop(), 0, 0); btns(); changed(); }
+function redo() { if (!st.redo.length) return; st.undo.push(xC.getImageData(0, 0, S, S)); xC.putImageData(st.redo.pop(), 0, 0); btns(); changed(); }
+function btns() { $('bUndo').disabled = !st.undo.length; $('bRedo').disabled = !st.redo.length; }
+
+/* ---------- saving ---------- */
+let saveT = 0;
+function changed() { st.dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 900); }
+function composite(size) {
+ const c = document.createElement('canvas'); c.width = c.height = size;
+ const x = c.getContext('2d'); x.drawImage(cColor, 0, 0, size, size); x.drawImage(cLines, 0, 0, size, size);
+ return c;
+}
+async function save() {
+ clearTimeout(saveT);
+ if (!st.art || !st.dirty) return;
+ st.dirty = false;
+ const thumb = composite(320).toDataURL('image/jpeg', .85);
+ thumbs[st.art.id] = thumb;
+ const blob = await new Promise(r => cColor.toBlob(r, 'image/png'));
+ await store.set(st.art.id, {color: blob, thumb, t: Date.now()});
+}
+
+/* ---------- open / close ---------- */
+async function openArt(art) {
+ st.art = art; st.undo = []; st.redo = []; st.dirty = false; btns();
+ xC.fillStyle = '#fff'; xC.fillRect(0, 0, S, S); xL.clearRect(0, 0, S, S);
+ $('gallery').hidden = true; $('studio').hidden = false; fit();
+ await loadLines(art);
+ const rec = await store.get(art.id);
+ if (rec && rec.color) { try { const bm = await createImageBitmap(rec.color); xC.drawImage(bm, 0, 0, S, S); } catch {} }
+}
+async function home() { await save(); $('sheet').hidden = true; $('studio').hidden = true; $('gallery').hidden = false; st.art = null; drawGallery(); }
+
+function fit() {
+ const m = Math.max(100, Math.min(stage.clientWidth, stage.clientHeight) - 32);
+ paper.style.width = paper.style.height = m + 'px';
+}
+new ResizeObserver(fit).observe(stage);
+
+/* ---------- drawing ---------- */
+const pos = e => { const r = paper.getBoundingClientRect();
+ return {x: Math.min(S - 1, Math.max(0, Math.round((e.clientX - r.left) / r.width * S))),
+         y: Math.min(S - 1, Math.max(0, Math.round((e.clientY - r.top) / r.height * S)))}; };
+const width = e => SIZES[st.size] * (e.pointerType === 'pen' ? .35 + .9 * (e.pressure || .5) : 1);
+let raf = 0;
+function live() {
+ raf = 0; xL.globalCompositeOperation = 'source-over'; xL.clearRect(0, 0, S, S); xL.drawImage(strokeC, 0, 0);
+ if (st.clip) { xL.globalCompositeOperation = 'destination-in'; xL.drawImage(regionC, 0, 0); xL.globalCompositeOperation = 'source-over'; }
+}
+function seg(a, b) {
+ xS.strokeStyle = st.tool === 'erase' ? '#ffffff' : st.color; xS.lineCap = 'round'; xS.lineWidth = b.w;
+ xS.beginPath(); xS.moveTo(a.x, a.y); xS.lineTo(b.x, b.y); xS.stroke();
+}
+function setFingers(v, manual) { st.fingers = v; if (manual) st.fingersSet = true; $('bFingers').setAttribute('aria-pressed', v); }
+
+paper.addEventListener('pointerdown', e => {
+ if (e.pointerType === 'pen' && !st.fingersSet && st.fingers) setFingers(false);   // palm rejection once the Pencil shows up
+ if (e.pointerType === 'touch' && !st.fingers) return;
+ if (st.ptr !== null || !st.art) return;
+ e.preventDefault();
+ const p = pos(e);
+ if (st.tool === 'fill') {
+  const r = region(p.x, p.y); if (!r) return;
+  snap(); paintRegion(r, st.color); changed(); return;
+ }
+ snap();
+ st.ptr = e.pointerId; paper.setPointerCapture(e.pointerId);
+ const r = st.inside ? region(p.x, p.y) : null;
+ st.clip = !!r; if (r) setClip(r);
+ xS.clearRect(0, 0, S, S);
+ p.w = width(e); st.last = p; seg(p, p); live();
+});
+paper.addEventListener('pointermove', e => {
+ if (e.pointerId !== st.ptr) return;
+ const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+ for (const ev of (evs.length ? evs : [e])) {
+  const p = pos(ev); p.w = st.last.w * .6 + width(ev) * .4;
+  seg(st.last, p); st.last = p;
+ }
+ if (!raf) raf = requestAnimationFrame(live);
+});
+function end(e) {
+ if (e.pointerId !== st.ptr) return;
+ st.ptr = null; cancelAnimationFrame(raf); live();
+ xC.drawImage(cLive, 0, 0); xL.clearRect(0, 0, S, S); changed();
+}
+paper.addEventListener('pointerup', end);
+paper.addEventListener('pointercancel', end);
+document.addEventListener('gesturestart', e => e.preventDefault());
+paper.addEventListener('touchstart', e => e.preventDefault(), {passive: false});
+
+/* ---------- controls ---------- */
+const tools = {fill: $('tFill'), brush: $('tBrush'), erase: $('tErase')};
+function setTool(t) { st.tool = t; for (const k in tools) tools[k].setAttribute('aria-pressed', k === t); }
+for (const k in tools) tools[k].onclick = () => setTool(k);
+
+$('sizes').innerHTML = SIZES.map((s, i) => `<button class="ib" data-i="${i}" aria-label="Size ${i + 1}" aria-pressed="${i === st.size}"><i style="width:${8 + i * 8}px;height:${8 + i * 8}px"></i></button>`).join('');
+$('sizes').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.size = +b.dataset.i;
+ $('sizes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (st.tool === 'fill') setTool('brush'); };
+
+$('pal').innerHTML = COLORS.map(([c, n]) => `<button class="sw" style="background:${c}" data-c="${c}" aria-label="${n}" aria-pressed="${c === st.color}"></button>`).join('');
+$('pal').onclick = e => { const b = e.target.closest('.sw'); if (!b) return; st.color = b.dataset.c;
+ $('pal').querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); if (st.tool === 'erase') setTool('brush'); };
+
+$('bUndo').onclick = undo; $('bRedo').onclick = redo;
+$('bInside').onclick = () => { st.inside = !st.inside; $('bInside').setAttribute('aria-pressed', st.inside); };
+$('bFingers').onclick = () => setFingers(!st.fingers, true);
+$('bClear').onclick = () => { snap(); xC.fillStyle = '#fff'; xC.fillRect(0, 0, S, S); changed(); };
+$('bHome').onclick = home;
+$('bShow').onclick = () => { save(); $('showImg').src = composite(S).toDataURL('image/png'); $('sheet').hidden = false; };
+$('sKeep').onclick = () => { $('sheet').hidden = true; };
+$('sHome').onclick = home;
+
+drawGallery();
+try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+}
+</script>
+</body>
+</html>
