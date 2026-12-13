@@ -25,7 +25,9 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 
 #gallery{height:100%;overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 40px}
-#gallery h1{font-weight:800;font-size:clamp(30px,5vw,46px);line-height:1.05;margin:8px auto 22px;max-width:1240px}
+#gallery h1{font-weight:800;font-size:clamp(30px,5vw,46px);line-height:1.05;margin:8px auto 16px;max-width:1240px}
+.tabs{max-width:1240px;margin:0 auto 20px}
+.tabs .ib{width:auto;padding:0 20px;font-size:17px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px;max-width:1240px;margin:auto}
 .card{border:0;background:var(--panel);border-radius:22px;padding:12px 12px 10px;display:grid;gap:6px;text-align:center;box-shadow:0 2px 0 var(--soft)}
 .card .pic{aspect-ratio:1;background:#fff;border-radius:14px;overflow:hidden;display:grid}
@@ -78,6 +80,11 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 
 <main id="gallery">
   <h1>What shall we color today?</h1>
+  <div class="row tabs" id="tabs">
+    <button class="ib" data-cat="pics" aria-pressed="true">Pictures</button>
+    <button class="ib" data-cat="num" aria-pressed="false">Numbers</button>
+    <button class="ib" data-cat="abc" aria-pressed="false">Letters</button>
+  </div>
   <div id="grid" class="grid"></div>
 </main>
 
@@ -374,6 +381,21 @@ const ART = [
   <path${W} d="M108 172q-14 30 6 34q16 -2 8 -32Z"/>
   <circle${K} cx="128" cy="140" r="6"/>
   <path d="M20 376H380"/>`},
+ {id:'bird',name:'Bird',svg:`
+  <path${W} d="M290 70q0 -22 22 -22q8 -18 30 -8q24 -4 26 18q16 6 8 20Z"/>
+  <rect${W} x="30" y="300" width="340" height="24" rx="12"/>
+  <path${W} d="M330 312Q352 272 384 278Q374 312 330 312Z"/><path${W} d="M60 312Q40 276 14 282Q22 312 60 312Z"/>
+  <path d="M185 288V312M215 288V312M176 312h18M206 312h18"/>
+  <path${W} d="M262 222L342 188L334 248Z"/>
+  <ellipse${W} cx="200" cy="225" rx="86" ry="70"/>
+  <path d="M132 248Q172 290 236 282"/>
+  <path${W} d="M178 214C210 186 266 198 272 236C246 264 198 258 178 214Z"/>
+  <path d="M206 224q16 10 34 6M212 240q14 8 30 4"/>
+  <path d="M128 102Q118 80 134 74M140 100Q146 76 160 82"/>
+  <path${W} d="M90 140L56 156L92 170Z"/>
+  <circle${W} cx="134" cy="152" r="50"/>
+  <circle${K} cx="120" cy="142" r="7"/>
+  <circle cx="150" cy="172" r="10"/>`},
  {id:'blank',name:'Blank page',svg:''}
 ];
 const COLORS = [
@@ -384,6 +406,45 @@ const COLORS = [
  ['#7a5544','Chestnut'],['#8b8f9a','Stone'],['#4a4452','Night'],['#ffffff','White']
 ];
 const SIZES = [14, 30, 60];
+
+/* numbers and letters are drawn with the page's rounded font */
+const FONT = 'Nunito, ui-rounded, system-ui, sans-serif';
+function outlined(x, txt, px, cx, cy, k, col) {
+ // outline = letter grown by the line width, minus the letter itself (hides the font's inner overlaps)
+ const t = document.createElement('canvas'); t.width = x.canvas.width; t.height = x.canvas.height;
+ const o = t.getContext('2d');
+ o.font = `800 ${px * k}px ${FONT}`; o.textAlign = 'center'; o.textBaseline = 'alphabetic';
+ o.lineJoin = 'round'; o.lineWidth = 10 * k; o.strokeStyle = o.fillStyle = col;
+ o.fillText(txt, cx * k, cy * k); o.strokeText(txt, cx * k, cy * k);
+ o.globalCompositeOperation = 'destination-out'; o.fillText(txt, cx * k, cy * k);
+ x.drawImage(t, 0, 0);
+}
+function star(x, cx, cy, r, k, col) {
+ x.beginPath();
+ for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .48 : r;
+  x.lineTo((cx + rr * Math.cos(a)) * k, (cy + rr * Math.sin(a)) * k); }
+ x.closePath(); x.fillStyle = '#fff'; x.fill(); x.lineJoin = 'round'; x.lineWidth = 5 * k; x.strokeStyle = col; x.stroke();
+}
+const NUMS = [...'0123456789'].map(d => ({id: 'num' + d, name: d, cat: 'num', draw(x, size, col) {
+ const k = size / 400, n = +d;
+ outlined(x, d, 270, 200, n ? 245 : 300, k, col);
+ const rows = n > 5 ? [Math.ceil(n / 2), Math.floor(n / 2)] : [n];
+ rows.forEach((m, r) => { for (let i = 0; i < m; i++) star(x, 200 + (i - (m - 1) / 2) * 62, rows.length > 1 ? 296 + r * 62 : 320, 26, k, col); });
+}}));
+const LETTERS = [...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'].map(L => ({id: 'abc' + L, name: L + L.toLowerCase(), cat: 'abc', draw(x, size, col) {
+ const k = size / 400, l = L.toLowerCase(), w = (t, px) => { x.font = `800 ${px}px ${FONT}`; return x.measureText(t).width; };
+ const total = w(L, 250) + w(l, 220) + 24, f = Math.min(1, 340 / total), left = 200 - total * f / 2;
+ outlined(x, L, 250 * f, left + w(L, 250) * f / 2, 300, k, col);
+ outlined(x, l, 220 * f, left + (w(L, 250) + 24 + w(l, 220) / 2) * f, 300, k, col);
+}}));
+ART.push(...NUMS, ...LETTERS);
+const textThumbs = {};
+function textThumb(a) {
+ if (!textThumbs[a.id]) { const c = document.createElement('canvas'); c.width = c.height = 300;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 300, 300); a.draw(x, 300, '#3b3530'); textThumbs[a.id] = c.toDataURL(); }
+ return textThumbs[a.id];
+}
+let cat = 'pics';
 
 const $ = id => document.getElementById(id);
 const svgDoc = (inner, size, col) =>
@@ -421,11 +482,13 @@ const thumbs = {};
 let custom = [];                      // pictures made from photos: {id, name, lines}
 const allArt = () => [...custom, ...ART];
 async function drawGallery() {
+ try { await document.fonts.load(`800 100px Nunito`); } catch {}
  custom = (await store.get('customArts')) || [];
  await Promise.all(allArt().map(async a => { const r = await store.get(a.id); if (r && r.thumb) thumbs[a.id] = r.thumb; }));
- const pic = a => thumbs[a.id] ? `<img alt="" src="${thumbs[a.id]}">` : a.lines ? `<img alt="" src="${a.lines}">` : svgDoc(a.svg, '100%', '#3b3530');
- $('grid').innerHTML = `<div class="cw"><button class="card new" id="fromPhoto"><div class="pic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg></div><span>From a photo</span></button></div>` +
-  allArt().map(a => `<div class="cw"><button class="card" data-id="${a.id}"><div class="pic">${pic(a)}</div><span>${a.name}</span></button>${a.lines ? `<button class="del" data-del="${a.id}" aria-label="Remove ${a.name}">✕</button>` : ''}</div>`).join('');
+ const pic = a => thumbs[a.id] ? `<img alt="" src="${thumbs[a.id]}">` : a.lines ? `<img alt="" src="${a.lines}">` : a.draw ? `<img alt="" src="${textThumb(a)}">` : svgDoc(a.svg, '100%', '#3b3530');
+ const shown = allArt().filter(a => (a.cat || 'pics') === cat);
+ $('grid').innerHTML = (cat !== 'pics' ? '' : `<div class="cw"><button class="card new" id="fromPhoto"><div class="pic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg></div><span>From a photo</span></button></div>`) +
+  shown.map(a => `<div class="cw"><button class="card" data-id="${a.id}"><div class="pic">${pic(a)}</div><span>${a.name}</span></button>${a.lines ? `<button class="del" data-del="${a.id}" aria-label="Remove ${a.name}">✕</button>` : ''}</div>`).join('');
 }
 $('grid').addEventListener('click', async e => {
  if (e.target.closest('#fromPhoto')) { $('file').value = ''; $('file').click(); return; }
@@ -437,6 +500,8 @@ $('grid').addEventListener('click', async e => {
  }
  const b = e.target.closest('.card'); if (b) openArt(allArt().find(a => a.id === b.dataset.id));
 });
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.cat;
+ $('tabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawGallery(); };
 
 /* ---------- photo -> coloring page ---------- */
 const LEVELS = [{k: 4, b: 5, m: 1400}, {k: 5, b: 4, m: 600}, {k: 7, b: 3, m: 250}];
@@ -586,6 +651,7 @@ async function loadLines(art) {
   await img.decode();
   x.drawImage(img, 0, 0, S, S);
  }
+ if (art.draw) { try { await document.fonts.load(`800 100px Nunito`); } catch {} art.draw(x, S, '#000'); }
  const p = x.getImageData(0, 0, S, S).data, out = xN.createImageData(S, S), o = out.data;
  for (let i = 0, j = 0; i < S * S; i++, j += 4) {
   const a = 255 - p[j + 1];
