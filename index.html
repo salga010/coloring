@@ -97,6 +97,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   <h1>What shall we color today?</h1>
   <div class="row tabs" id="tabs">
     <button class="ib" data-cat="pics" aria-pressed="true">Pictures</button>
+    <button class="ib" data-cat="cats" aria-pressed="false">Cats</button>
     <button class="ib" data-cat="veh" aria-pressed="false">Vehicles</button>
     <button class="ib" data-cat="scene" aria-pressed="false">Scenes</button>
     <button class="ib" data-cat="hol" aria-pressed="false">Holidays</button>
@@ -636,6 +637,76 @@ const CBN = [
   ${NUMT(5, 60, 60)}${NUMT(5, 340, 60)}${NUMT(5, 60, 340)}${NUMT(5, 340, 340)}`}
 ];
 ART.splice(ART.findIndex(a => a.id === 'blank'), 0, ...VEH, ...SCENES, ...HOL, ...SHAPES, ...CBN);
+/* ---------- the cat, in lots of little situations ---------- */
+const catHead = (sleepy) => `<path${W} d="M138 128L130 52L190 92Z"/><path${W} d="M262 128L270 52L210 92Z"/><circle${W} cx="200" cy="162" r="75"/>
+ <path d="M148 104L144 72L170 89M252 104L256 72L230 89"/>
+ ${sleepy ? `<path d="M160 154q12 10 24 0M216 154q12 10 24 0"/>` : `<ellipse${K} cx="172" cy="152" rx="9" ry="13"/><ellipse${K} cx="228" cy="152" rx="9" ry="13"/>`}
+ <path${W} d="M190 178H210L200 189Z"/><path d="M200 189Q192 203 180 197M200 189Q208 203 220 197M146 182L98 174M146 193L100 200M254 182L302 174M254 193L300 200"/>`;
+const catBody = `<path${W} d="M258 332C352 350 384 258 332 216Q316 208 314 224C350 262 334 316 258 306Z"/><ellipse${W} cx="200" cy="290" rx="90" ry="78"/><ellipse cx="200" cy="302" rx="45" ry="46"/><ellipse${W} cx="165" cy="362" rx="25" ry="13"/><ellipse${W} cx="235" cy="362" rx="25" ry="13"/>`;
+const catSit = (x, y, s, o = {}) => `<g transform="translate(${x} ${y}) scale(${o.flip ? -s : s} ${s}) translate(-200 -215)" stroke-width="${P2(5 / s, 2)}">${catBody}${catHead(o.sleepy)}${o.extra || ''}</g>`;
+const catAt = (x, y, s, inner) => `<g transform="translate(${x} ${y}) scale(${s}) translate(-200 -162)" stroke-width="${P2(5 / s, 2)}">${inner}</g>`;
+const moon = `<path${W} d="M300 36A64 64 0 1 0 366 128A50 50 0 1 1 300 36Z"/>`;
+const flyer = (x, y) => `<ellipse${W} cx="${x - 14}" cy="${y}" rx="14" ry="18"/><ellipse${W} cx="${x + 14}" cy="${y}" rx="14" ry="18"/><path d="M${x} ${y - 14}V${y + 18}M${x - 4} ${y - 14}Q${x - 10} ${y - 28} ${x - 18} ${y - 30}M${x + 4} ${y - 14}Q${x + 10} ${y - 28} ${x + 18} ${y - 30}"/>`;
+const CATS = [
+ {id: 'cat-face', name: 'Kitty face', svg: `${catAt(200, 222, 1.9, catHead())}`},
+ {id: 'cat-sleep', name: 'Sleepy cat', svg: `
+  <rect${W} x="40" y="282" width="320" height="64" rx="30"/><path d="M70 314H330"/>
+  <ellipse${W} cx="220" cy="246" rx="122" ry="56"/>
+  <path${W} d="M98 272C110 314 262 318 330 286Q342 276 328 270C262 296 142 296 124 260Z"/>
+  ${catAt(124, 214, .72, catHead(true))}
+  <path d="M190 118h20l-20 20h20M228 82h14l-14 14h14M258 56h10l-10 10h10"/>`},
+ {id: 'cat-yarn', name: 'Cat and yarn', svg: `
+  <defs><clipPath id="clYarn"><circle cx="310" cy="300" r="48"/></clipPath></defs>
+  ${catSit(140, 215, .75)}
+  <path d="M264 318Q226 352 190 344Q170 340 160 334"/>
+  <circle${W} cx="310" cy="300" r="48"/>
+  <g clip-path="url(#clYarn)"><path d="M262 276Q310 256 360 286M258 304Q310 282 362 314M262 332Q310 310 362 342M284 350Q300 300 334 250"/></g>
+  <path d="M20 360H380"/>`},
+ {id: 'cat-box', name: 'Cat in a box', svg: `
+  <path${W} d="M80 222L38 176H128L160 222Z"/><path${W} d="M320 222L362 176H272L240 222Z"/>
+  ${catAt(200, 178, .9, catHead())}
+  <rect${W} x="80" y="220" width="240" height="140" rx="4"/>
+  <ellipse${W} cx="164" cy="222" rx="24" ry="13"/><ellipse${W} cx="236" cy="222" rx="24" ry="13"/>
+  <path${W} d="M200 330C170 310 168 284 184 278C194 274 200 282 200 290C200 282 206 274 216 278C232 284 230 310 200 330Z"/>
+  <path d="M20 360H380"/>`},
+ {id: 'cat-bowl', name: 'Cat and fish bowl', svg: `
+  ${catSit(130, 215, .75)}
+  <circle${W} cx="300" cy="282" r="64"/>
+  <path d="M242 254Q300 266 358 254"/>
+  <ellipse${W} cx="300" cy="222" rx="30" ry="8"/>
+  ${fishS(298, 296, .38)}
+  <path d="M276 344Q270 320 282 306M318 344Q326 324 316 312"/>
+  <path d="M20 346H380"/>`},
+ {id: 'cat-kittens', name: 'Cat and kittens', svg: `
+  ${catSit(200, 200, .7)}${catSit(84, 290, .36)}${catSit(318, 290, .36, {flip: true})}
+  <path d="M20 352H380"/>`},
+ {id: 'cat-butterfly', name: 'Cat and butterfly', svg: `
+  ${catSit(150, 210, .75)}${flyer(312, 92)}
+  <path d="M320 345V262M360 345V292"/>
+  <path${W} d="M320 320Q292 306 290 284Q316 292 320 320Z"/>
+  ${daisy(320, 250)}${tulip(360, 286)}
+  <path d="M20 346H380"/>`},
+ {id: 'cat-party', name: 'Party cat', svg: `
+  <path d="M70 124Q60 220 96 340M330 112Q344 220 300 340"/>
+  <ellipse${W} cx="70" cy="90" rx="28" ry="34"/><path${W} d="M64 124L76 124L70 132Z"/>
+  <ellipse${W} cx="330" cy="78" rx="28" ry="34"/><path${W} d="M324 112L336 112L330 120Z"/>
+  ${catSit(200, 228, .75, {extra: `<path${W} d="M166 98L200 2L234 98Z"/><path d="M178 64L222 64M188 36L212 36"/><circle${W} cx="200" cy="2" r="12"/>`})}
+  <path d="M20 360H380"/>`},
+ {id: 'cat-roof', name: 'Cat on the roof', svg: `
+  ${moon}${starP(60, 52, 18, 8)}${starP(150, 92, 12, 5)}${starP(240, 40, 14, 6)}${starP(40, 180, 10, 4)}${starP(356, 196, 11, 5)}
+  <rect${W} x="290" y="232" width="32" height="70"/>
+  ${catSit(200, 170, .55)}
+  <path${W} d="M0 400V322L200 254L400 322V400Z"/>
+  <path d="M0 352L200 284L400 352M60 380V400M140 330V400M260 330V400M340 380V400"/>`},
+ {id: 'cat-garden', name: 'Cat in the garden', svg: `
+  <rect${W} x="0" y="200" width="400" height="14"/><rect${W} x="0" y="255" width="400" height="14"/>
+  ${[6, 46, 86, 126, 166, 206, 246, 286, 326, 366].map(x => `<path${W} d="M${x} 300V215L${x + 14} 195L${x + 28} 215V300Z"/>`).join('')}
+  <path${W} d="M0 300H400V400H0Z"/>
+  ${catSit(200, 225, .72)}
+  <path d="M50 380V300M350 380V292"/>
+  ${daisy(50, 290)}${daisy(350, 282)}`}
+].map(a => ({...a, cat: 'cats'}));
+ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...CATS);
 /* a picture for every letter, drawn in a 200x200 box under the letters */
 const piñataCones = [-90, -18, 54, 126, 198].map(d => { const a = d * Math.PI / 180, Q = (r, t) => `${P2(100 + r * Math.cos(a + t))} ${P2(110 + r * Math.sin(a + t))}`;
  return `<path${W} d="M${Q(38, -.42)}L${Q(92, 0)}L${Q(38, .42)}Z"/>`; }).join('');
