@@ -89,6 +89,9 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .sheet p{margin:0;color:var(--mute);font-size:15px}
 .sheet .row{justify-content:center}
 @media (prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:active{transform:scale(.97)}}
+.burst{position:absolute;width:0;height:0;pointer-events:none;z-index:3}
+.burst i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:pop .9s ease-out forwards}
+@keyframes pop{from{transform:translate(0,0) scale(.3);opacity:1}70%{opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.1);opacity:0}}
 </style>
 </head>
 <body>
@@ -782,30 +785,43 @@ async function makeThumb(a) {
   try { await img.decode(); x.drawImage(img, 0, 0, 300, 300); } catch {} }
  a.draw(x, 300, '#3b3530'); textThumbs[a.id] = c.toDataURL();
 }
-/* tracing guides: light grey, so they are not walls for the fill bucket */
-function guide(x, txt, px, cy, k, maxW = 360) {
- x.font = `800 ${px}px ${FONT}`; const w = x.measureText(txt).width, f = Math.min(1, maxW / w); px *= f;
- x.save(); x.font = `800 ${px * k}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
- x.strokeStyle = '#c9c9c9'; x.lineWidth = 2 * k; x.beginPath(); x.moveTo(20 * k, cy * k); x.lineTo(380 * k, cy * k); x.stroke();
- x.setLineDash([4 * k, 6 * k]); x.beginPath(); x.moveTo(20 * k, (cy - px * .72) * k); x.lineTo(380 * k, (cy - px * .72) * k); x.stroke(); x.setLineDash([]);
- x.fillStyle = '#e2e2e2'; x.fillText(txt, 200 * k, cy * k);
- x.setLineDash([7 * k, 7 * k]); x.lineWidth = 2.5 * k; x.strokeStyle = '#a9a9a9'; x.lineJoin = 'round'; x.strokeText(txt, 200 * k, cy * k);
- x.restore();
+/* tracing guides: light grey, so they are not walls for the fill bucket.
+   Each letter is placed on its own so the app can tell when it has been traced. */
+const MEAS = document.createElement('canvas').getContext('2d');
+function rowLayout(txt, px, cy, maxW = 360) {
+ MEAS.font = `800 ${px}px ${FONT}`; const chars = [...txt], w = MEAS.measureText(txt).width, f = Math.min(1, maxW / w), start = 200 - w * f / 2;
+ const glyphs = chars.map((ch, i) => ch === ' ' ? null : {ch, px: px * f, cy,
+  cx: start + (MEAS.measureText(chars.slice(0, i).join('')).width + MEAS.measureText(ch).width / 2) * f}).filter(Boolean);
+ return {px: px * f, cy, glyphs};
 }
-const traceDraw = (t1, t2) => (x, size) => { const k = size / 400; guide(x, t1, 190, 200, k); guide(x, t2, 110, 350, k); };
-const TRACE = [...[...'0123456789'].map(d => ({id: 'tr' + d, name: d, cat: 'trace', draw: traceDraw(d, `${d} ${d} ${d} ${d}`)})),
+function drawTrace(x, rows, k) {
+ for (const r of rows) {
+  x.save(); x.strokeStyle = '#c9c9c9'; x.lineWidth = 2 * k;
+  x.beginPath(); x.moveTo(20 * k, r.cy * k); x.lineTo(380 * k, r.cy * k); x.stroke();
+  x.setLineDash([4 * k, 6 * k]); x.beginPath(); x.moveTo(20 * k, (r.cy - r.px * .72) * k); x.lineTo(380 * k, (r.cy - r.px * .72) * k); x.stroke();
+  x.font = `800 ${r.px * k}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
+  for (const g of r.glyphs) {
+   x.setLineDash([]); x.fillStyle = '#e2e2e2'; x.fillText(g.ch, g.cx * k, g.cy * k);
+   x.setLineDash([7 * k, 7 * k]); x.lineWidth = 2.5 * k; x.strokeStyle = '#a9a9a9'; x.strokeText(g.ch, g.cx * k, g.cy * k);
+  }
+  x.restore();
+ }
+}
+const traceArt = rows => ({rows, draw: (x, size) => drawTrace(x, rows(), size / 400)});
+const TRACE = [...[...'0123456789'].map(d => ({id: 'tr' + d, name: d, cat: 'trace',
+  ...traceArt(() => [rowLayout(d, 190, 200), rowLayout(`${d} ${d} ${d} ${d}`, 110, 350)])})),
  ...[...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'].map(L => { const l = L.toLowerCase();
-  return {id: 'tr' + L, name: L + l, cat: 'trace', draw: traceDraw(L + ' ' + l, `${L} ${l} ${L} ${l}`)}; })];
+  return {id: 'tr' + L, name: L + l, cat: 'trace', ...traceArt(() => [rowLayout(L + ' ' + l, 190, 200), rowLayout(`${L} ${l} ${L} ${l}`, 110, 350)])}; })];
 ART.push(...TRACE);
-function nameDraw(text, trace) {
+function nameDraw(text) {
  return (x, size, col) => { const k = size / 400;
-  if (trace) { guide(x, text, 150, 190, k); guide(x, text, 100, 340, k); return; }
   x.font = `800 200px ${FONT}`; const f = Math.min(1, 350 / x.measureText(text).width), px = 200 * f;
   outlined(x, text, px, 200, 200 + px * .36, k, col);
   for (let i = 0; i < 5; i++) star(x, 80 + i * 60, 335, 22, k, col);
  };
 }
-const hydrate = a => ({...a, custom: true, ...(a.kind ? {draw: nameDraw(a.text, a.kind === 'nametrace')} : {})});
+const nameTrace = text => traceArt(() => [rowLayout(text, 150, 190), rowLayout(text, 100, 340)]);
+const hydrate = a => ({...a, custom: true, ...(a.kind === 'name' ? {draw: nameDraw(a.text)} : a.kind === 'nametrace' ? nameTrace(a.text) : {})});
 const saveCustom = () => store.set('customArts', custom.map(({draw, custom: _, ...r}) => r));
 let cat = 'pics';
 
@@ -1118,7 +1134,7 @@ function setClip(r) {
 
 /* ---------- undo ---------- */
 function snap() { st.undo.push(xC.getImageData(0, 0, S, S)); if (st.undo.length > 12) st.undo.shift(); st.redo = []; btns(); }
-function undo() { if (!st.undo.length) return; st.redo.push(xC.getImageData(0, 0, S, S)); xC.putImageData(st.undo.pop(), 0, 0); btns(); changed(); }
+function undo() { if (!st.undo.length) return; if (st.undo[st.undo.length - 1].trace) rebuildTrace(); st.redo.push(xC.getImageData(0, 0, S, S)); xC.putImageData(st.undo.pop(), 0, 0); btns(); changed(); }
 function redo() { if (!st.redo.length) return; st.undo.push(xC.getImageData(0, 0, S, S)); xC.putImageData(st.redo.pop(), 0, 0); btns(); changed(); }
 function btns() { $('bUndo').disabled = !st.undo.length; $('bRedo').disabled = !st.redo.length; }
 
@@ -1140,6 +1156,68 @@ async function save() {
  await store.set(st.art.id, {color: blob, thumb, t: Date.now()});
 }
 
+/* ---------- tracing: fill a letter once it is mostly traced ---------- */
+const CELL = 32, DONE_AT = .7;
+function buildTrace(art) {
+ st.trace = null; if (!art.rows) return;
+ const k = S / 400, c = mk(), x = c.getContext('2d', {willReadFrequently: true});
+ const glyphs = art.rows().flatMap(r => r.glyphs).map(g => {
+  x.clearRect(0, 0, S, S); x.font = `800 ${g.px * k}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#000';
+  x.fillText(g.ch, g.cx * k, g.cy * k);
+  const m = x.measureText(g.ch), x0 = Math.max(0, Math.floor(g.cx * k - m.actualBoundingBoxLeft) - 4), y0 = Math.max(0, Math.floor(g.cy * k - m.actualBoundingBoxAscent) - 4);
+  const w = Math.min(S - x0, Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight) + 8), h = Math.min(S - y0, Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + 8);
+  const d = x.getImageData(x0, y0, w, h).data, pts = [];
+  for (let yy = 0; yy < h; yy += 6) for (let xx = 0; xx < w; xx += 6) if (d[(yy * w + xx) * 4 + 3] > 128) pts.push(x0 + xx, y0 + yy);
+  return {...g, pts, hit: new Uint8Array(pts.length / 2), n: 0, R: g.px * k * .1 + 16, doneAt: -1};
+ });
+ st.trace = {glyphs, strokes: [], grid: new Map()};
+}
+function addPt(x, y) {
+ const t = st.trace, cur = t.strokes[t.strokes.length - 1], last = cur[cur.length - 1];
+ const steps = last ? Math.max(1, Math.ceil(Math.hypot(x - last[0], y - last[1]) / 8)) : 1;
+ for (let i = 1; i <= steps; i++) {
+  const px = last ? last[0] + (x - last[0]) * i / steps : x, py = last ? last[1] + (y - last[1]) * i / steps : y;
+  cur.push([px, py]); const key = (px / CELL | 0) * 100 + (py / CELL | 0);
+  (t.grid.get(key) || t.grid.set(key, []).get(key)).push(px, py);
+ }
+}
+function coverage(g) {
+ const grid = st.trace.grid, R = g.R, R2 = R * R, rc = Math.ceil(R / CELL);
+ for (let i = 0; i < g.hit.length; i++) {
+  if (g.hit[i]) continue;
+  const sx = g.pts[i * 2], sy = g.pts[i * 2 + 1], cx = sx / CELL | 0, cy = sy / CELL | 0;
+  find: for (let a = cx - rc; a <= cx + rc; a++) for (let b = cy - rc; b <= cy + rc; b++) {
+   const L = grid.get(a * 100 + b); if (!L) continue;
+   for (let j = 0; j < L.length; j += 2) { const dx = L[j] - sx, dy = L[j + 1] - sy; if (dx * dx + dy * dy < R2) { g.hit[i] = 1; g.n++; break find; } }
+  }
+ }
+ return g.n / g.hit.length;
+}
+function checkTrace() {
+ const t = st.trace; if (!t) return;
+ for (const g of t.glyphs) {
+  if (g.doneAt >= 0 || !g.hit.length || coverage(g) < DONE_AT) continue;
+  g.doneAt = t.strokes.length - 1;
+  const k = S / 400; xC.save(); xC.font = `800 ${g.px * k}px ${FONT}`; xC.textAlign = 'center'; xC.textBaseline = 'alphabetic';
+  xC.fillStyle = st.pat === 'plain' ? st.color : xC.createPattern(tile(st.color, st.pat), 'repeat');
+  xC.fillText(g.ch, g.cx * k, g.cy * k); xC.restore();
+  burst(g.cx / 400, (g.cy - g.px * .36) / 400);
+ }
+}
+function rebuildTrace() {                       // after undo: forget the undone stroke
+ const t = st.trace; if (!t) return;
+ t.strokes.pop(); const keep = t.strokes; t.strokes = []; t.grid = new Map();
+ for (const g of t.glyphs) { g.hit.fill(0); g.n = 0; if (g.doneAt >= keep.length) g.doneAt = -1; }
+ for (const s0 of keep) { t.strokes.push([]); for (const [x, y] of s0) addPt(x, y); }
+}
+function burst(fx, fy) {
+ if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+ const b = document.createElement('div'); b.className = 'burst'; b.style.left = fx * 100 + '%'; b.style.top = fy * 100 + '%';
+ b.innerHTML = Array.from({length: 12}, (_, i) => { const a = i / 12 * 6.283 + Math.random() * .4, r = 80 + Math.random() * 70;
+  return `<i style="--dx:${(Math.cos(a) * r).toFixed(0)}px;--dy:${(Math.sin(a) * r).toFixed(0)}px;background:${i % 2 ? '#f6d77a' : st.color};animation-delay:${(Math.random() * .12).toFixed(2)}s"></i>`; }).join('');
+ paper.appendChild(b); setTimeout(() => b.remove(), 1200);
+}
+
 /* ---------- open / close ---------- */
 async function openArt(art) {
  st.art = art; st.undo = []; st.redo = []; st.dirty = false; btns();
@@ -1151,7 +1229,7 @@ async function openArt(art) {
  const setSize = n => { st.size = n; $('sizes').querySelectorAll('button').forEach((x, i) => x.setAttribute('aria-pressed', i === n)); };
  if (art.cat === 'trace') { if (st.preTrace == null) st.preTrace = st.size; setTool('brush'); setSize(0); }
  else if (st.preTrace != null) { setSize(st.preTrace); st.preTrace = null; }
- await loadLines(art);
+ await loadLines(art); buildTrace(art);
  const rec = await store.get(art.id);
  if (rec && rec.color) { try { const bm = await createImageBitmap(rec.color); xC.drawImage(bm, 0, 0, S, S); } catch {} }
 }
@@ -1195,6 +1273,7 @@ paper.addEventListener('pointerdown', e => {
  st.clip = !!r; if (r) setClip(r);
  xS.clearRect(0, 0, S, S);
  p.w = width(e); st.last = p; seg(p, p); live();
+ if (st.trace && st.tool === 'brush') { st.trace.strokes.push([]); addPt(p.x, p.y); st.undo[st.undo.length - 1].trace = true; }
 });
 paper.addEventListener('pointermove', e => {
  if (e.pointerId !== st.ptr) return;
@@ -1202,13 +1281,16 @@ paper.addEventListener('pointermove', e => {
  for (const ev of (evs.length ? evs : [e])) {
   const p = pos(ev); p.w = st.last.w * .6 + width(ev) * .4;
   seg(st.last, p); st.last = p;
+  if (st.trace && st.tool === 'brush') addPt(p.x, p.y);
  }
  if (!raf) raf = requestAnimationFrame(live);
 });
 function end(e) {
  if (e.pointerId !== st.ptr) return;
  st.ptr = null; cancelAnimationFrame(raf); live();
- xC.drawImage(cLive, 0, 0); xL.clearRect(0, 0, S, S); changed();
+ xC.drawImage(cLive, 0, 0); xL.clearRect(0, 0, S, S);
+ if (st.trace && st.tool === 'brush') checkTrace();
+ changed();
 }
 paper.addEventListener('pointerup', end);
 paper.addEventListener('pointercancel', end);
@@ -1237,7 +1319,7 @@ syncPats();
 $('bUndo').onclick = undo; $('bRedo').onclick = redo;
 $('bInside').onclick = () => { st.inside = !st.inside; $('bInside').setAttribute('aria-pressed', st.inside); };
 $('bFingers').onclick = () => setFingers(!st.fingers, true);
-$('bClear').onclick = () => { snap(); xC.fillStyle = '#fff'; xC.fillRect(0, 0, S, S); changed(); };
+$('bClear').onclick = () => { snap(); xC.fillStyle = '#fff'; xC.fillRect(0, 0, S, S); if (st.art) buildTrace(st.art); changed(); };
 $('bHome').onclick = home;
 $('bShow').onclick = () => { save(); $('showImg').src = composite(S).toDataURL('image/png'); $('sheet').hidden = false; };
 $('sKeep').onclick = () => { $('sheet').hidden = true; };
