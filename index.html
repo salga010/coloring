@@ -101,6 +101,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   <div class="row tabs" id="tabs">
     <button class="ib" data-cat="pics" aria-pressed="true">Pictures</button>
     <button class="ib" data-cat="cats" aria-pressed="false">Cats</button>
+    <button class="ib" data-cat="uni" aria-pressed="false">Unicorns</button>
     <button class="ib" data-cat="forest" aria-pressed="false">Forest friends</button>
     <button class="ib" data-cat="veh" aria-pressed="false">Vehicles</button>
     <button class="ib" data-cat="scene" aria-pressed="false">Scenes</button>
@@ -794,6 +795,47 @@ const FOREST = [
   ${place(330, 170, .6, 15, acorn)}`)}
 ].map(a => ({...a, cat: 'forest'}));
 ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...FOREST);
+/* ---------- unicorns: simple, round, gentle ---------- */
+const horn = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" stroke-width="${P2(5 / s, 2)}"><path${W} d="M-12 0L0 -52L12 0Z"/><path d="M-9 -12L8 -18M-6 -26L6 -31M-3 -39L3 -42"/></g>`;
+const uniHead = (sleepy) => `
+ <path${W} d="M262 118L266 82L288 108Z"/>
+ <path${W} d="M228 212C226 172 240 130 280 118C320 108 350 128 352 160C354 186 336 198 312 196C292 196 282 206 280 236Z"/>
+ <ellipse cx="334" cy="168" rx="3" ry="4" fill="${'#3b3035'}"/>
+ ${sleepy ? '<path d="M290 146q10 9 20 0M310 146l5 -3"/>' : `<ellipse${K} cx="300" cy="144" rx="7" ry="9"/><circle cx="302" cy="140" r="2.5" fill="#fff" stroke="none"/><path d="M307 139l6 -3M308 145l7 -1"/>`}
+ <ellipse cx="306" cy="170" rx="10" ry="7"/>
+ <path d="M326 182q8 4 14 -2"/>
+ ${horn(286, 116, 1)}`;
+const uniBody = `
+ <path${W} d="M108 216C70 206 44 236 52 276C58 304 46 320 32 322C66 338 100 320 104 290C108 268 112 248 120 236Z"/>
+ <path d="M60 258Q66 290 50 314"/>
+ <rect${W} x="118" y="262" width="24" height="76" rx="10"/><rect${W} x="230" y="262" width="24" height="76" rx="10"/>
+ <ellipse${W} cx="186" cy="246" rx="94" ry="54"/>
+ <rect${W} x="146" y="270" width="24" height="74" rx="10"/><rect${W} x="202" y="270" width="24" height="74" rx="10"/>
+ <path d="M118 322h24M230 322h24M146 328h24M202 328h24"/>`;
+const uniMane = `<path${W} d="M262 118C238 110 218 126 222 146C200 150 198 172 214 184C196 196 204 218 222 220C232 222 240 214 240 206C238 180 248 148 270 128Z"/><path d="M228 136q10 4 16 -2M220 170q10 4 18 -4M222 204q8 2 14 -6"/>`;
+const unicorn = (sleepy) => `${uniBody}<g>${uniHead(sleepy)}</g>${uniMane}`;
+const uniAt = (x, y, s, o = {}) => `<g transform="translate(${x} ${y}) scale(${o.flip ? -s : s} ${s}) translate(-200 -215)" stroke-width="${P2(5 / s, 2)}">${o.under || ''}${unicorn(o.sleepy)}${o.extra || ''}</g>`;
+const wing = `<path${W} d="M190 212C140 210 110 176 116 132C134 146 150 144 156 130C166 148 182 148 190 136C200 162 202 190 190 212Z"/><path d="M180 200Q160 180 152 156M188 184Q182 170 180 158"/>`;
+const heartP = (cx, cy, s = 1) => `<path${W} d="M${cx} ${P2(cy + 18 * s)}C${P2(cx - 30 * s)} ${P2(cy - 2 * s)} ${P2(cx - 22 * s)} ${P2(cy - 26 * s)} ${cx} ${P2(cy - 12 * s)}C${P2(cx + 22 * s)} ${P2(cy - 26 * s)} ${P2(cx + 30 * s)} ${P2(cy - 2 * s)} ${cx} ${P2(cy + 18 * s)}Z"/>`;
+const UNI = [
+ {id: 'un-unicorn', name: 'Unicorn', svg: `${uniAt(200, 225, 1)}${starP(70, 80, 22, 10)}${starP(160, 56, 14, 6)}${starP(360, 300, 18, 8)}<path d="M20 352H380"/>`},
+ {id: 'un-rainbow', name: 'Unicorn and rainbow', svg: `
+  ${[150, 125, 100, 75].map(r => `<path${W} d="M${200 - r - 25} 250A${r + 25} ${r + 25} 0 0 1 ${200 + r + 25} 250Z"/>`).join('')}
+  <path${W} d="M125 250A75 75 0 0 1 275 250Z"/>${cl(60, 236, .9)}${cl(340, 236, .9)}
+  ${uniAt(200, 300, .5)}<path d="M20 362H380"/>`},
+ {id: 'un-wings', name: 'Flying unicorn', svg: `${cl(90, 330, 1.1)}${cl(300, 350, 1)}${uniAt(200, 205, .95, {extra: wing})}${starP(60, 70, 18, 8)}${starP(350, 60, 20, 9)}`},
+ {id: 'un-sleepy', name: 'Sleepy unicorn', svg: `<g transform="translate(-240 10)">${moon}</g>${starP(330, 60, 16, 7)}${starP(250, 40, 10, 4)}${starP(370, 130, 12, 5)}${starP(170, 70, 10, 4)}${uniAt(210, 245, .85, {sleepy: true})}<path d="M20 352H380"/>`},
+ {id: 'un-hearts', name: 'Unicorn with hearts', svg: `${uniAt(180, 240, .85)}${heartP(330, 90, 1.4)}${heartP(70, 70, 1)}${heartP(370, 200, .9)}${heartP(150, 50, .8)}<path d="M20 352H380"/>`},
+ {id: 'un-cat', name: 'Unicorn cat', svg: `${catSit(200, 215, 1, {extra: horn(200, 92, 1.2)})}${starP(60, 70, 18, 8)}${starP(345, 70, 18, 8)}`},
+ {id: 'un-cupcake', name: 'Unicorn cupcake', svg: `
+  <path${W} d="M110 236L134 360H266L290 236Z"/><path d="M150 236L166 360M200 236V360M250 236L234 360"/>
+  <path${W} d="M96 240C80 220 100 196 120 200C116 168 160 156 176 176C184 150 220 150 228 176C244 156 288 168 280 200C300 196 320 220 304 240Z"/>
+  <path${W} d="M140 186L146 146L170 172Z"/><path${W} d="M260 186L254 146L230 172Z"/>
+  ${horn(200, 166, 1.3)}
+  <path d="M160 214q10 8 20 0M220 214q10 8 20 0M192 228q8 6 16 0"/><ellipse cx="146" cy="226" rx="10" ry="7"/><ellipse cx="254" cy="226" rx="10" ry="7"/>`},
+ {id: 'un-friends', name: 'Unicorn and the cat', svg: `${uniAt(150, 230, .75)}${catSit(320, 290, .42)}${daisy(60, 340)}${daisy(340, 120)}<path d="M20 362H380"/>`}
+].map(a => ({...a, cat: 'uni'}));
+ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...UNI);
 /* a picture for every letter, drawn in a 200x200 box under the letters */
 const piñataCones = [-90, -18, 54, 126, 198].map(d => { const a = d * Math.PI / 180, Q = (r, t) => `${P2(100 + r * Math.cos(a + t))} ${P2(110 + r * Math.sin(a + t))}`;
  return `<path${W} d="M${Q(38, -.42)}L${Q(92, 0)}L${Q(38, .42)}Z"/>`; }).join('');
