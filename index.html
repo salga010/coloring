@@ -101,6 +101,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   <div class="row tabs" id="tabs">
     <button class="ib" data-cat="pics" aria-pressed="true">Pictures</button>
     <button class="ib" data-cat="cats" aria-pressed="false">Cats</button>
+    <button class="ib" data-cat="forest" aria-pressed="false">Forest friends</button>
     <button class="ib" data-cat="veh" aria-pressed="false">Vehicles</button>
     <button class="ib" data-cat="scene" aria-pressed="false">Scenes</button>
     <button class="ib" data-cat="hol" aria-pressed="false">Holidays</button>
@@ -710,6 +711,92 @@ const CATS = [
   ${daisy(50, 290)}${daisy(350, 282)}`}
 ].map(a => ({...a, cat: 'cats'}));
 ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...CATS);
+/* ---------- forest friends: finer lines, furry edges, rosy cheeks ---------- */
+const jag = (cx, cy, rx, ry, n, amp, rot = 0) => 'M' + Array.from({length: n}, (_, i) => {
+ const a = i / n * 2 * Math.PI, e = i % 2 ? 0 : amp, x0 = (rx + e) * Math.cos(a), y0 = (ry + e) * Math.sin(a);
+ return `${P2(cx + x0 * Math.cos(rot) - y0 * Math.sin(rot))} ${P2(cy + x0 * Math.sin(rot) + y0 * Math.cos(rot))}`; }).join('L') + 'Z';
+const fine = (inner, sw = 3.5) => `<g stroke-width="${sw}">${inner}</g>`;
+const place = (x, y, s, rot, inner, sw = 3.5) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" stroke-width="${P2(sw / s, 2)}">${inner}</g>`;
+const leafShape = `<path${W} d="M0 -62C24 -48 40 -20 34 8L22 4L30 22C20 42 10 52 0 62C-14 48 -30 30 -36 6L-24 8L-34 -12C-30 -34 -16 -52 0 -62Z"/><path d="M0 -50V78M0 -18L18 -32M0 4L-20 -10M0 26L20 12M0 40L-14 30"/>`;
+const oakLeaf = `<path${W} d="M0 -80Q18 -70 14 -55Q32 -52 26 -35Q44 -30 34 -12Q50 -4 36 12Q48 24 30 34Q36 52 16 50Q12 66 0 80Q-12 66 -16 50Q-36 52 -30 34Q-48 24 -36 12Q-50 -4 -34 -12Q-44 -30 -26 -35Q-32 -52 -14 -55Q-18 -70 0 -80Z"/><path d="M0 -66V100M0 -30L20 -40M0 -30L-20 -40M0 4L26 -6M0 4L-26 -6M0 36L20 28M0 36L-20 28"/>`;
+const acorn = `<path d="M0 -40V-50"/><path${W} d="M-20 -8Q-22 26 0 36Q22 26 20 -8Z"/><path${W} d="M-26 -10Q-26 -40 0 -42Q26 -40 26 -10Q0 -2 -26 -10Z"/><path d="M-18 -30L-6 -12M-4 -36L8 -12M10 -34L18 -18M-14 -18L-2 -34M4 -14L16 -30"/><path d="M-10 4Q-10 18 -2 26"/>`;
+const apple = `<path d="M0 -48Q0 -62 8 -70"/><path${W} d="M3 -60Q22 -76 40 -66Q24 -48 3 -60Z"/><path${W} d="M0 -48C-22 -62 -54 -52 -52 -10C-50 28 -22 50 0 42C22 50 50 28 52 -10C54 -52 22 -62 0 -48Z"/><path d="M-30 -24Q-34 -10 -28 4"/>`;
+const squirrel = `
+ <path${W} d="${jag(126, 178, 68, 118, 46, 11, -.22)}"/>
+ <path d="M168 276C118 254 100 186 124 124M138 96l-8 -6M112 120l-10 -2M104 156l-10 2M104 196l-10 6M118 236l-8 8M150 92l-2 -10"/>
+ <ellipse${W} cx="222" cy="280" rx="56" ry="68"/>
+ <path d="M204 232Q192 290 214 340M238 300l6 6M244 280l6 4"/>
+ <ellipse${W} cx="190" cy="312" rx="32" ry="36"/><path d="M174 300q6 -6 12 -2"/>
+ <ellipse${W} cx="206" cy="346" rx="30" ry="10"/><ellipse${W} cx="258" cy="346" rx="22" ry="9"/>
+ <path${W} d="M214 142L206 92L236 128Z"/><path d="M206 92l-6 -12M206 92l2 -14M206 92l10 -10"/>
+ <path${W} d="M250 134L266 88L274 138Z"/><path d="M266 88l-4 -12M266 88l6 -12"/>
+ <ellipse${W} cx="290" cy="190" rx="22" ry="17"/>
+ <ellipse${W} cx="246" cy="174" rx="48" ry="44"/>
+ <path d="M222 140l-4 -10M236 136l0 -10"/>
+ <ellipse${K} cx="262" cy="166" rx="8" ry="10"/><circle cx="265" cy="162" r="2.5" fill="#fff" stroke="none"/>
+ <ellipse${K} cx="304" cy="186" rx="5" ry="4"/><path d="M302 194q-6 8 -14 4"/>
+ <ellipse cx="270" cy="194" rx="10" ry="7"/>
+ <path d="M296 190L336 180M296 196L336 198"/>
+ <path${W} d="M268 236Q266 272 286 280Q306 272 304 236Z"/>
+ <path${W} d="M262 236Q264 212 286 210Q308 212 310 236Q286 242 262 236Z"/><path d="M286 210V200M272 226l8 -10M288 230l8 -14M300 228l4 -8"/>
+ <ellipse${W} cx="262" cy="252" rx="11" ry="9"/><ellipse${W} cx="308" cy="252" rx="11" ry="9"/>`;
+const hedgehog = `
+ <path${W} d="${jag(200, 215, 135, 128, 74, 16)}"/>
+ ${[-165, -150, -135, -120, -105, -75, -60, -45, -30, -15, 15, 30, 45, 135, 150, 165].map(d => { const a = d * Math.PI / 180, x = 200 + 120 * Math.cos(a), y = 215 + 114 * Math.sin(a);
+   return `<path d="M${P2(x)} ${P2(y)}l${P2(10 * Math.cos(a))} ${P2(10 * Math.sin(a))}"/>`; }).join('')}
+ <circle${W} cx="138" cy="146" r="18"/><circle cx="138" cy="146" r="8"/><circle${W} cx="262" cy="146" r="18"/><circle cx="262" cy="146" r="8"/>
+ <path${W} d="M118 230C110 150 160 112 200 112C240 112 290 150 282 230C286 300 250 336 200 336C150 336 114 300 118 230Z"/>
+ <circle${K} cx="170" cy="200" r="6"/><circle${K} cx="230" cy="200" r="6"/>
+ <ellipse${K} cx="200" cy="214" rx="6" ry="4"/><path d="M200 218q-6 8 -12 2M200 218q6 8 12 2"/>
+ <ellipse cx="150" cy="224" rx="13" ry="9"/><ellipse cx="250" cy="224" rx="13" ry="9"/>
+ <path${W} d="M168 290Q158 252 200 248Q242 252 232 290Q200 306 168 290Z"/><path d="M172 286Q200 296 228 286M200 248V240"/>
+ <ellipse${W} cx="164" cy="272" rx="14" ry="11"/><ellipse${W} cx="236" cy="272" rx="14" ry="11"/>
+ <ellipse${W} cx="164" cy="340" rx="24" ry="11"/><ellipse${W} cx="236" cy="340" rx="24" ry="11"/>`;
+const FOREST = [
+ {id: 'fo-squirrel', name: 'Squirrel', svg: fine(`${squirrel}${place(70, 330, .5, 30, leafShape)}${place(345, 300, .45, -25, leafShape)}<path d="M20 362H380"/>`)},
+ {id: 'fo-hedgehog', name: 'Hedgehog', svg: fine(`${hedgehog}${place(50, 60, .45, -20, leafShape)}${place(355, 70, .4, 30, leafShape)}<path d="M20 356H380"/>`)},
+ {id: 'fo-leaves', name: 'Falling leaves', svg: fine([[120, 90, 1, 20], [290, 120, 1.05, -35], [95, 250, 1.1, -60], [250, 280, 1.1, 75], [330, 330, .7, 10], [200, 180, .6, -10]].map(([x, y, s, r]) => place(x, y, s, r, leafShape)).join(''))},
+ {id: 'fo-apples', name: 'Apple crate', svg: fine(`
+  ${[[110, 150, 0], [190, 140, 8], [275, 150, -6], [150, 192, -4], [240, 190, 6], [320, 200, 0], [78, 205, 0]].map(([x, y, r]) => place(x, y, .82, r, apple)).join('')}
+  <rect${W} x="48" y="210" width="26" height="148" rx="3"/><rect${W} x="326" y="210" width="26" height="148" rx="3"/>
+  <rect${W} x="74" y="218" width="252" height="134"/>
+  <path d="M74 236H326M74 334H326"/>
+  <rect${W} x="108" y="254" width="184" height="62" rx="8"/>
+  <circle${K} cx="61" cy="228" r="3"/><circle${K} cx="61" cy="340" r="3"/><circle${K} cx="339" cy="228" r="3"/><circle${K} cx="339" cy="340" r="3"/>
+  <path${W} d="M270 296C260 289 258 281 263 278C266 276 270 279 270 282C270 279 274 276 277 278C282 281 280 289 270 296Z"/>
+  <path d="M20 360H380"/>`),
+  draw: (x, size, col) => { const k = size / 400; x.font = `800 ${34 * k}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = col; x.fillText('APPLES', 186 * k, 297 * k); }},
+ {id: 'fo-fox', name: 'Fox', svg: fine(`
+  <path${W} d="M258 332C342 342 374 262 332 208C320 194 300 200 306 216C332 252 322 302 258 306Z"/><path d="M332 208Q316 226 326 246"/>
+  <path${W} d="M146 342C136 282 158 230 200 226C242 230 264 282 254 342Z"/>
+  <path d="M174 238Q200 304 226 238M190 300l4 8M210 300l-4 8"/>
+  <ellipse${W} cx="178" cy="344" rx="20" ry="10"/><ellipse${W} cx="222" cy="344" rx="20" ry="10"/>
+  <path${W} d="M118 150L138 66L182 110Q200 104 218 110L262 66L282 150Q288 176 256 196L216 230Q200 242 184 230L144 196Q112 176 118 150Z"/>
+  <path d="M140 84L150 122L172 108M260 84L250 122L228 108M132 166Q166 160 184 204M268 166Q234 160 216 204"/>
+  <ellipse${K} cx="170" cy="160" rx="6" ry="8"/><ellipse${K} cx="230" cy="160" rx="6" ry="8"/>
+  <ellipse${K} cx="200" cy="222" rx="8" ry="6"/>
+  <ellipse cx="156" cy="184" rx="10" ry="7"/><ellipse cx="244" cy="184" rx="10" ry="7"/>
+  ${place(70, 330, .45, -40, oakLeaf)}<path d="M20 356H380"/>`)},
+ {id: 'fo-mushrooms', name: 'Mushrooms', svg: fine(`
+  <path${W} d="M140 205Q130 290 126 336H214Q210 290 200 205Z"/>
+  <path${W} d="M84 206C84 108 256 108 256 206Q170 222 84 206Z"/>
+  ${[[130, 160, 14], [180, 140, 10], [222, 172, 13], [170, 188, 8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}
+  <rect${W} x="156" y="262" width="26" height="36" rx="12"/><circle${K} cx="176" cy="282" r="2.5"/>
+  <path${W} d="M282 274L278 338H314L310 274Z"/>
+  <path${W} d="M250 276C250 226 342 226 342 276Q296 286 250 276Z"/><circle cx="286" cy="250" r="7"/><circle cx="312" cy="262" r="5"/>
+  <path${W} d="M52 304L50 340H72L70 304Z"/><path${W} d="M34 306C34 280 88 280 88 306Q61 312 34 306Z"/>
+  ${place(350, 90, .45, 25, leafShape)}${place(60, 120, .4, -30, oakLeaf)}
+  <path d="M10 340H390M100 340l4 -12l4 12M240 340l4 -12l4 12M340 340l4 -12l4 12"/>`)},
+ {id: 'fo-acorns', name: 'Acorns and oak leaves', svg: fine(`
+  ${place(130, 160, 1.3, -30, oakLeaf)}${place(280, 150, 1.2, 35, oakLeaf)}
+  ${place(150, 300, 1.4, -12, acorn)}${place(250, 300, 1.5, 14, acorn)}${place(200, 230, 1.1, 0, acorn)}`)},
+ {id: 'fo-friends', name: 'Forest friends', svg: fine(`
+  ${place(92, 120, .55, 0, `<g transform="translate(-200 -215)">${squirrel}</g>`)}
+  ${place(290, 280, .55, 0, `<g transform="translate(-200 -215)">${hedgehog}</g>`)}
+  ${place(300, 80, .55, 25, leafShape)}${place(80, 320, .5, -35, leafShape)}${place(190, 210, .4, 60, leafShape)}
+  ${place(330, 170, .6, 15, acorn)}`)}
+].map(a => ({...a, cat: 'forest'}));
+ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...FOREST);
 /* a picture for every letter, drawn in a 200x200 box under the letters */
 const piñataCones = [-90, -18, 54, 126, 198].map(d => { const a = d * Math.PI / 180, Q = (r, t) => `${P2(100 + r * Math.cos(a + t))} ${P2(110 + r * Math.sin(a + t))}`;
  return `<path${W} d="M${Q(38, -.42)}L${Q(92, 0)}L${Q(38, .42)}Z"/>`; }).join('');
