@@ -103,6 +103,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
     <button class="ib" data-cat="cats" aria-pressed="false">Cats</button>
     <button class="ib" data-cat="uni" aria-pressed="false">Unicorns</button>
     <button class="ib" data-cat="forest" aria-pressed="false">Forest friends</button>
+    <button class="ib" data-cat="spooky" aria-pressed="false">Spooky</button>
     <button class="ib" data-cat="veh" aria-pressed="false">Vehicles</button>
     <button class="ib" data-cat="scene" aria-pressed="false">Scenes</button>
     <button class="ib" data-cat="hol" aria-pressed="false">Holidays</button>
@@ -848,6 +849,96 @@ const UNI = [
  {id: 'un-friends', name: 'Unicorn and the cat', svg: `${uniAt(150, 230, .75)}${catSit(320, 290, .42)}${daisy(60, 340)}${daisy(340, 120)}<path d="M20 362H380"/>`}
 ].map(a => ({...a, cat: 'uni'}));
 ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...UNI);
+/* ---------- spooky: cute vampires, zombies, demons and friends ---------- */
+const batWing = `<path${W} d="M-4 -4C-14 -20 -34 -24 -50 -14C-44 -6 -42 2 -44 10C-36 4 -28 6 -24 12C-18 6 -10 6 -6 10Z"/>`;
+const bat = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" stroke-width="${P2(5 / s, 2)}">${batWing}<g transform="scale(-1 1)">${batWing}</g><path${W} d="M-8 -8L-8 -22L-2 -14L2 -14L8 -22L8 -8Z"/><ellipse${W} cx="0" cy="0" rx="11" ry="14"/><circle${K} cx="-4" cy="-4" r="2"/><circle${K} cx="4" cy="-4" r="2"/></g>`;
+const rose = (cx, cy, r) => `<path${W} d="M${cx - r * 1.6} ${cy + r * .3}Q${cx - r * 1.4} ${cy - r * .6} ${cx - r * .6} ${cy}Q${cx - r * 1.1} ${cy + r * .8} ${cx - r * 1.6} ${cy + r * .3}Z"/><path${W} d="M${cx + r * 1.6} ${cy + r * .3}Q${cx + r * 1.4} ${cy - r * .6} ${cx + r * .6} ${cy}Q${cx + r * 1.1} ${cy + r * .8} ${cx + r * 1.6} ${cy + r * .3}Z"/><circle${W} cx="${cx}" cy="${cy}" r="${r}"/><path d="M${cx} ${cy}q${P2(r * .35)} ${P2(-r * .3)} ${P2(r * .5)} 0q0 ${P2(r * .5)} ${P2(-r * .55)} ${P2(r * .5)}q${P2(-r * .55)} 0 ${P2(-r * .55)} ${P2(-r * .6)}q0 ${P2(-r * .65)} ${P2(r * .7)} ${P2(-r * .65)}"/>`;
+const grave = `<path d="M10 352H390"/>`;
+const tent = (x, d0, k = 1) => { const d = d0 * k; return `<path${W} d="M${x - 16} 250C${x - 18} 300 ${x + d * 10} 340 ${x + d * 50} 336C${x + d * 70} 332 ${x + d * 66} 306 ${x + d * 50} 310C${x + d * 34} 314 ${x + 16} 296 ${x + 16} 250Z"/><circle cx="${x}" cy="276" r="4.5"/><circle cx="${x + d * 12}" cy="304" r="4"/>`; };
+const SPOOKY = [
+ {id: 'sp-vampire', name: 'Little vampire', svg: `
+  <path${W} d="M128 186L70 344Q200 372 330 344L272 186Z"/>
+  <path${W} d="M138 186L104 118L176 168Z"/><path${W} d="M262 186L296 118L224 168Z"/>
+  <rect${W} x="160" y="320" width="28" height="30" rx="6"/><rect${W} x="212" y="320" width="28" height="30" rx="6"/>
+  <path${W} d="M152 196L136 330H264L248 196Z"/><path d="M174 196L200 250L226 196M200 262v8M200 286v8"/>
+  <circle${W} cx="200" cy="138" r="58"/>
+  <path${W} d="M142 130C138 84 178 70 200 78C222 70 262 84 258 130C244 112 222 106 200 126C178 106 156 112 142 130Z"/>
+  <ellipse${K} cx="180" cy="146" rx="7" ry="9"/><ellipse${K} cx="220" cy="146" rx="7" ry="9"/>
+  <circle cx="182" cy="142" r="2.2" fill="#fff" stroke="none"/><circle cx="222" cy="142" r="2.2" fill="#fff" stroke="none"/>
+  <path d="M182 170q18 14 36 0"/><path${W} d="M188 174l5 12l5 -9Z"/><path${W} d="M202 177l5 9l5 -12Z"/>
+  <ellipse cx="164" cy="166" rx="9" ry="6"/><ellipse cx="236" cy="166" rx="9" ry="6"/>
+  <path${W} d="M200 204L180 194V214ZM200 204L220 194V214Z"/>
+  ${bat(70, 70, 1.1)}${bat(330, 90, .9)}${bat(350, 250, .7)}${grave}`},
+ {id: 'sp-zombie', name: 'Zombie', svg: `
+  <path${W} d="M40 352V280C40 250 90 250 90 280V352Z"/><path d="M65 284V314M54 296H76"/>
+  <rect${W} x="160" y="312" width="30" height="36" rx="6"/><rect${W} x="210" y="312" width="30" height="36" rx="6"/>
+  <path d="M160 326h30M214 334h22"/>
+  <ellipse${W} cx="172" cy="350" rx="22" ry="8"/><ellipse${W} cx="228" cy="350" rx="22" ry="8"/>
+  <rect${W} x="236" y="206" width="96" height="26" rx="12"/><rect${W} x="236" y="244" width="86" height="26" rx="12"/>
+  <circle${W} cx="336" cy="219" r="15"/><circle${W} cx="326" cy="257" r="15"/>
+  <path${W} d="M150 198L138 318L156 308L174 320L192 308L210 320L228 308L246 320L262 310L250 198Z"/>
+  <rect${W} x="168" y="246" width="30" height="28" rx="3"/><path d="M164 252h8M164 268h8M194 252h8M194 268h8"/>
+  <path${W} d="M142 150C140 96 170 82 200 82C230 82 260 96 258 150C258 186 236 200 200 200C164 200 142 186 142 150Z"/>
+  <path${W} d="M146 116L156 74L170 102L184 66L196 98L212 64L222 98L240 72L246 106L256 96C252 88 260 120 256 124C230 112 170 110 146 124Z"/>
+  <path d="M160 124H214M168 118v12M184 118v12M200 118v12"/>
+  <ellipse${K} cx="178" cy="148" rx="6" ry="8"/>
+  <circle${W} cx="224" cy="148" r="14"/><circle${K} cx="226" cy="150" r="4"/>
+  <path d="M180 178q10 -6 20 0t20 0"/><path${W} d="M204 179h8v8h-8Z"/>
+  ${grave}<path d="M110 352l4 -12l4 12M290 352l4 -12l4 12"/>`},
+ {id: 'sp-demon', name: 'Little demon', svg: `
+  <path${W} d="M130 200C90 150 40 140 14 160C34 176 34 196 26 214C46 206 62 214 68 232C82 218 102 222 112 238Z"/>
+  <path${W} d="M270 200C310 150 360 140 386 160C366 176 366 196 374 214C354 206 338 214 332 232C318 218 298 222 288 238Z"/>
+  <path d="M268 312C326 334 362 322 358 292"/><path${W} d="M346 294L358 264L372 292Z"/>
+  <path${W} d="M146 140C122 116 120 86 134 64C140 96 156 116 174 126Z"/>
+  <path${W} d="M254 140C278 116 280 86 266 64C260 96 244 116 226 126Z"/>
+  <ellipse${W} cx="160" cy="336" rx="30" ry="14"/><ellipse${W} cx="240" cy="336" rx="30" ry="14"/>
+  <path${W} d="M108 230C108 150 150 110 200 110C250 110 292 150 292 230C292 300 252 334 200 334C148 334 108 300 108 230Z"/>
+  <ellipse${W} cx="200" cy="270" rx="50" ry="46"/>
+  <ellipse${K} cx="170" cy="190" rx="10" ry="13"/><ellipse${K} cx="230" cy="190" rx="10" ry="13"/>
+  <circle cx="173" cy="185" r="3" fill="#fff" stroke="none"/><circle cx="233" cy="185" r="3" fill="#fff" stroke="none"/>
+  <path d="M178 220q22 16 44 0"/><path${W} d="M208 224l5 12l5 -15Z"/>
+  <ellipse cx="148" cy="214" rx="11" ry="7"/><ellipse cx="252" cy="214" rx="11" ry="7"/>
+  <path d="M10 352H390"/>`},
+ {id: 'sp-skull', name: 'Skull and roses', svg: `
+  <path${W} d="M120 190C110 110 160 70 200 70C240 70 290 110 280 190C280 214 266 226 254 232V268H146V232C134 226 120 214 120 190Z"/>
+  <path d="M146 244H254M170 244V268M200 244V268M230 244V268"/>
+  <path${W} d="M140 160C140 134 186 134 186 160C186 186 140 186 140 160Z"/><path${W} d="M214 160C214 134 260 134 260 160C260 186 214 186 214 160Z"/>
+  <path${W} d="M200 196L190 216H210Z"/>
+  <path d="M236 92q14 10 10 28"/>
+  ${rose(200, 78, 22)}${rose(156, 96, 16)}${rose(244, 96, 16)}
+  ${rose(110, 300, 30)}${rose(290, 300, 30)}${rose(200, 320, 26)}
+  ${bat(60, 70, .9)}${bat(340, 70, .9)}`},
+ {id: 'sp-castle', name: 'Gothic castle', svg: `
+  <circle${W} cx="330" cy="70" r="40"/><circle cx="318" cy="60" r="8"/><circle cx="342" cy="84" r="6"/>
+  <rect${W} x="50" y="190" width="80" height="162"/><path${W} d="M42 190L90 90L138 190Z"/>
+  <rect${W} x="270" y="210" width="80" height="142"/><path${W} d="M262 210L310 130L358 210Z"/>
+  <rect${W} x="136" y="150" width="128" height="202"/><path${W} d="M128 150L200 40L272 150Z"/>
+  <circle${W} cx="200" cy="196" r="24"/><path d="M200 172V220M176 196H224"/>
+  ${[[78, 250], [298, 266], [158, 270], [218, 270]].map(([x, y]) => `<path${W} d="M${x} ${y}V${y - 26}Q${x + 12} ${y - 50} ${x + 24} ${y - 26}V${y}Z"/>`).join('')}
+  <path${W} d="M176 352V310Q200 276 224 310V352Z"/><path d="M200 296V352"/>
+  ${bat(70, 50, .7)}${bat(150, 70, .6)}${bat(380, 150, .6)}${grave}`},
+ {id: 'sp-graveyard', name: 'Graveyard', svg: `
+  <circle${W} cx="330" cy="64" r="38"/>
+  <path${W} d="M60 190V120C60 76 140 76 140 120V190L126 176L113 190L100 176L87 190L74 176Z"/>
+  <ellipse${K} cx="86" cy="124" rx="6" ry="8"/><ellipse${K} cx="114" cy="124" rx="6" ry="8"/><ellipse${W} cx="100" cy="150" rx="8" ry="10"/>
+  <path${W} d="M210 352V250C210 206 300 206 300 250V352Z"/><path d="M255 252V300M236 268H274"/>
+  <path${W} d="M44 352V294H26V274H44V250H66V274H84V294H66V352Z"/>
+  <rect${W} x="318" y="282" width="60" height="70" rx="10"/><path d="M332 304h32M332 320h24"/>
+  <path${W} d="M140 352V304L128 274C126 264 138 260 142 270L148 284V254C148 246 158 246 158 254V280V246C158 238 168 238 168 246V280V252C168 244 178 244 178 252V292L186 282C192 274 202 282 196 290L176 316V352Z"/>
+  ${bat(200, 90, .9)}${bat(260, 140, .6)}
+  <path d="M10 352H390M100 352l4 -12l4 12M196 352l4 -12l4 12M306 352l4 -12l4 12"/>`},
+ {id: 'sp-batcat', name: 'Bat cat', svg: `
+  <path${W} d="M140 250C100 186 50 176 18 196C38 210 38 232 30 250C52 240 70 246 78 264C92 250 110 254 122 272Z"/>
+  <path${W} d="M260 250C300 186 350 176 382 196C362 210 362 232 370 250C348 240 330 246 322 264C308 250 290 254 278 272Z"/>
+  ${catSit(200, 215, 1)}${bat(60, 70, .8)}${bat(340, 70, .8)}`},
+ {id: 'sp-eldritch', name: 'Many-eyed friend', svg: `
+  ${tent(116, -1)}${tent(168, -1, .45)}${tent(232, 1, .45)}${tent(284, 1)}
+  <path${W} d="M96 262C96 110 304 110 304 262C260 274 140 274 96 262Z"/>
+  ${[[200, 204, 26], [146, 226, 14], [254, 226, 14], [158, 180, 11], [242, 178, 12], [200, 160, 8]].map(([x, y, r]) => `<circle${W} cx="${x}" cy="${y}" r="${r}"/><circle${K} cx="${x + r * .15}" cy="${y + r * .1}" r="${P2(r * .45)}"/><circle cx="${x + r * .3}" cy="${y - r * .15}" r="${P2(r * .14)}" fill="#fff" stroke="none"/>`).join('')}
+  <path d="M180 246q20 12 40 0"/>
+  ${starP(60, 70, 18, 8)}${starP(340, 70, 18, 8)}${starP(200, 60, 12, 5)}${grave}`}
+].map(a => ({...a, cat: 'spooky'}));
+ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...SPOOKY);
 /* a picture for every letter, drawn in a 200x200 box under the letters */
 const piñataCones = [-90, -18, 54, 126, 198].map(d => { const a = d * Math.PI / 180, Q = (r, t) => `${P2(100 + r * Math.cos(a + t))} ${P2(110 + r * Math.sin(a + t))}`;
  return `<path${W} d="M${Q(38, -.42)}L${Q(92, 0)}L${Q(38, .42)}Z"/>`; }).join('');
