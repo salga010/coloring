@@ -796,27 +796,39 @@ const FOREST = [
 ].map(a => ({...a, cat: 'forest'}));
 ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...FOREST);
 /* ---------- unicorns: simple, round, gentle ---------- */
-const horn = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" stroke-width="${P2(5 / s, 2)}"><path${W} d="M-12 0L0 -52L12 0Z"/><path d="M-9 -12L8 -18M-6 -26L6 -31M-3 -39L3 -42"/></g>`;
+const horn = (x, y, s = 1, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" stroke-width="${P2(5 / s, 2)}"><path${W} d="M-12 0L0 -52L12 0Z"/><path d="M-9 -12L8 -18M-6 -26L6 -31M-3 -39L3 -42"/></g>`;
 const uniHead = (sleepy) => `
- <path${W} d="M262 118L266 82L288 108Z"/>
- <path${W} d="M228 212C226 172 240 130 280 118C320 108 350 128 352 160C354 186 336 198 312 196C292 196 282 206 280 236Z"/>
- <ellipse cx="334" cy="168" rx="3" ry="4" fill="${'#3b3035'}"/>
- ${sleepy ? '<path d="M290 146q10 9 20 0M310 146l5 -3"/>' : `<ellipse${K} cx="300" cy="144" rx="7" ry="9"/><circle cx="302" cy="140" r="2.5" fill="#fff" stroke="none"/><path d="M307 139l6 -3M308 145l7 -1"/>`}
- <ellipse cx="306" cy="170" rx="10" ry="7"/>
- <path d="M326 182q8 4 14 -2"/>
- ${horn(286, 116, 1)}`;
+ <path${W} d="M252 92L252 50L276 80Z"/><path d="M256 82L256 64"/>
+ ${horn(288, 80, 1, 25)}
+ <path${W} d="M246 104C244 80 268 68 292 76C314 84 330 106 344 124C356 142 348 162 330 162C316 162 304 154 292 148C274 140 250 132 246 104Z"/>
+ <ellipse${K} cx="337" cy="140" rx="3" ry="4"/>
+ <path d="M322 152q8 6 16 2"/>
+ ${sleepy ? '<path d="M280 100q9 9 18 0M298 100l5 -3"/>' : `<ellipse${K} cx="290" cy="102" rx="6" ry="8"/><circle cx="292" cy="98" r="2.2" fill="#fff" stroke="none"/><path d="M295 96l6 -3M296 102l7 -1"/>`}
+ <ellipse cx="302" cy="126" rx="10" ry="7"/>`;
 const uniBody = `
- <path${W} d="M108 216C70 206 44 236 52 276C58 304 46 320 32 322C66 338 100 320 104 290C108 268 112 248 120 236Z"/>
- <path d="M60 258Q66 290 50 314"/>
- <rect${W} x="118" y="262" width="24" height="76" rx="10"/><rect${W} x="230" y="262" width="24" height="76" rx="10"/>
- <ellipse${W} cx="186" cy="246" rx="94" ry="54"/>
- <rect${W} x="146" y="270" width="24" height="74" rx="10"/><rect${W} x="202" y="270" width="24" height="74" rx="10"/>
- <path d="M118 322h24M230 322h24M146 328h24M202 328h24"/>`;
-const uniMane = `<path${W} d="M262 118C238 110 218 126 222 146C200 150 198 172 214 184C196 196 204 218 222 220C232 222 240 214 240 206C238 180 248 148 270 128Z"/><path d="M228 136q10 4 16 -2M220 170q10 4 18 -4M222 204q8 2 14 -6"/>`;
-const unicorn = (sleepy) => `${uniBody}<g>${uniHead(sleepy)}</g>${uniMane}`;
+ <path${W} d="M100 214C62 206 42 232 48 264C52 292 40 312 26 320C60 332 96 314 100 282C104 262 104 240 108 226Z"/>
+ <path d="M58 248Q64 280 46 310"/>
+ ${[108, 136, 206, 234].map(x => `<rect${W} x="${x}" y="250" width="20" height="82" rx="8"/><rect${W} x="${x - 2}" y="326" width="24" height="18" rx="5"/>`).join('')}
+ <path${W} d="M212 214C222 172 234 140 250 114L298 144C286 172 278 204 276 240Z"/>
+ <ellipse${W} cx="174" cy="232" rx="86" ry="48"/>`;
+const uniMane = `<path${W} d="M258 82C234 76 216 96 226 112C204 118 204 142 218 150C198 158 198 184 214 190C202 204 210 224 226 224C232 196 238 160 250 128C256 110 266 92 258 82Z"/><path d="M230 104q10 2 14 -6M222 142q10 4 16 -4M218 182q10 4 16 -4"/><path${W} d="M262 80C266 64 288 64 290 78C284 90 268 92 262 80Z"/>`;
+const unicorn = (sleepy) => `${uniBody}${uniHead(sleepy).replace(/(<path[^>]*d="M246 104)/, uniMane + "$1")}`;
 const uniAt = (x, y, s, o = {}) => `<g transform="translate(${x} ${y}) scale(${o.flip ? -s : s} ${s}) translate(-200 -215)" stroke-width="${P2(5 / s, 2)}">${o.under || ''}${unicorn(o.sleepy)}${o.extra || ''}</g>`;
 const wing = `<path${W} d="M190 212C140 210 110 176 116 132C134 146 150 144 156 130C166 148 182 148 190 136C200 162 202 190 190 212Z"/><path d="M180 200Q160 180 152 156M188 184Q182 170 180 158"/>`;
 const heartP = (cx, cy, s = 1) => `<path${W} d="M${cx} ${P2(cy + 18 * s)}C${P2(cx - 30 * s)} ${P2(cy - 2 * s)} ${P2(cx - 22 * s)} ${P2(cy - 26 * s)} ${cx} ${P2(cy - 12 * s)}C${P2(cx + 22 * s)} ${P2(cy - 26 * s)} ${P2(cx + 30 * s)} ${P2(cy - 2 * s)} ${cx} ${P2(cy + 18 * s)}Z"/>`;
+const uniDino = `
+ <path${W} d="M120 230C80 236 50 262 18 300C60 298 100 288 132 282Z"/>
+ ${[[132, 212, 150, 178, 170, 206], [166, 200, 186, 166, 206, 198], [204, 200, 226, 168, 240, 206], [236, 196, 248, 162, 264, 178], [250, 172, 256, 138, 276, 150]].map(([a, b, c, d, e, f]) => `<path${W} d="M${a} ${b}L${c} ${d}L${e} ${f}Z"/>`).join('')}
+ ${[128, 160, 206, 238].map(x => `<rect${W} x="${x}" y="266" width="28" height="74" rx="12"/><path d="M${x + 9} 340v-8M${x + 19} 340v-8"/>`).join('')}
+ <ellipse${W} cx="190" cy="250" rx="86" ry="52"/>
+ <path d="M140 284Q192 300 254 278"/>
+ <path${W} d="M228 230C238 186 250 156 266 140L310 160C298 186 286 214 280 252Z"/>
+ ${horn(298, 100, 1, 12)}
+ <ellipse${W} cx="300" cy="134" rx="48" ry="36"/>
+ <ellipse${K} cx="310" cy="124" rx="6" ry="8"/><circle cx="312" cy="120" r="2.2" fill="#fff" stroke="none"/>
+ <ellipse${K} cx="338" cy="126" rx="2.5" ry="3.5"/>
+ <path d="M312 150q12 8 26 -2"/><ellipse cx="290" cy="146" rx="10" ry="7"/>
+ <circle cx="200" cy="232" r="8"/><circle cx="170" cy="252" r="6"/><circle cx="226" cy="258" r="6"/>`;
 const UNI = [
  {id: 'un-unicorn', name: 'Unicorn', svg: `${uniAt(200, 225, 1)}${starP(70, 80, 22, 10)}${starP(160, 56, 14, 6)}${starP(360, 300, 18, 8)}<path d="M20 352H380"/>`},
  {id: 'un-rainbow', name: 'Unicorn and rainbow', svg: `
@@ -833,6 +845,7 @@ const UNI = [
   <path${W} d="M140 186L146 146L170 172Z"/><path${W} d="M260 186L254 146L230 172Z"/>
   ${horn(200, 166, 1.3)}
   <path d="M160 214q10 8 20 0M220 214q10 8 20 0M192 228q8 6 16 0"/><ellipse cx="146" cy="226" rx="10" ry="7"/><ellipse cx="254" cy="226" rx="10" ry="7"/>`},
+ {id: 'un-dino', name: 'Uni-dino', svg: `${uniDino}${daisy(60, 80)}${starP(360, 60, 20, 9)}${starP(170, 60, 14, 6)}<path d="M10 348H390"/>`},
  {id: 'un-friends', name: 'Unicorn and the cat', svg: `${uniAt(150, 230, .75)}${catSit(320, 290, .42)}${daisy(60, 340)}${daisy(340, 120)}<path d="M20 362H380"/>`}
 ].map(a => ({...a, cat: 'uni'}));
 ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...UNI);
