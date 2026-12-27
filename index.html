@@ -104,6 +104,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
     <button class="ib" data-cat="uni" aria-pressed="false">Unicorns</button>
     <button class="ib" data-cat="forest" aria-pressed="false">Forest friends</button>
     <button class="ib" data-cat="spooky" aria-pressed="false">Spooky</button>
+    <button class="ib" data-cat="space" aria-pressed="false">Space</button>
+    <button class="ib" data-cat="ele" aria-pressed="false">Elephants</button>
     <button class="ib" data-cat="veh" aria-pressed="false">Vehicles</button>
     <button class="ib" data-cat="scene" aria-pressed="false">Scenes</button>
     <button class="ib" data-cat="hol" aria-pressed="false">Holidays</button>
@@ -465,6 +467,7 @@ const tulip = (cx, cy) => `<path${W} d="M${cx - 24} ${cy - 22}L${cx - 24} ${cy +
 const NUMT = (n, x, y, sz = 24) => `<text x="${x}" y="${y}" font-size="${sz}" font-family="Arial, Helvetica, sans-serif" font-weight="bold" fill="#000" stroke="none" text-anchor="middle" dominant-baseline="central">${n}</text>`;
 const label = t => (x, size, col) => { const k = size / 400; x.font = `800 ${38 * k}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = col; x.fillText(t, 200 * k, 384 * k); };
 
+const reg = (n, R, rot = -90, cx = 200, cy = 180) => Array.from({length: n}, (_, i) => { const t = (rot + i * 360 / n) * Math.PI / 180; return `${P2(cx + R * Math.cos(t))} ${P2(cy + R * Math.sin(t))}`; }).join(' ');
 const SHAPES = [
  ['Circle', `<circle${W} cx="200" cy="180" r="130"/>`],
  ['Square', `<rect${W} x="75" y="55" width="250" height="250" rx="12"/>`],
@@ -473,7 +476,16 @@ const SHAPES = [
  ['Oval', `<ellipse${W} cx="200" cy="180" rx="160" ry="105"/>`],
  ['Heart', `<path${W} d="M200 310C80 230 45 150 92 100C132 58 185 76 200 118C215 76 268 58 308 100C355 150 320 230 200 310Z"/>`],
  ['Star', starP(200, 185, 150, 64)],
- ['Diamond', `<path${W} d="M200 35L320 180L200 325L80 180Z"/>`]
+ ['Diamond', `<path${W} d="M200 35L320 180L200 325L80 180Z"/>`],
+ ['Hexagon', `<polygon${W} points="${reg(6, 150, 0)}"/>`],
+ ['Pentagon', `<polygon${W} points="${reg(5, 150, -90, 200, 190)}"/>`],
+ ['Octagon', `<polygon${W} points="${reg(8, 150, -67.5)}"/>`],
+ ['Crescent', `<path${W} d="M230 40A142 142 0 1 0 350 270A112 112 0 1 1 230 40Z"/>`],
+ ['Semicircle', `<path${W} d="M45 260A155 155 0 0 1 355 260Z"/>`],
+ ['Trapezoid', `<path${W} d="M120 80H280L355 290H45Z"/>`],
+ ['Parallelogram', `<path${W} d="M125 80H365L275 290H35Z"/>`],
+ ['Arrow', `<path${W} d="M35 135H215V60L365 180L215 300V225H35Z"/>`],
+ ['Cross', `<path${W} d="M150 35H250V130H345V230H250V325H150V230H55V130H150Z"/>`]
 ].map(([n, svg]) => ({id: 'sh-' + n.toLowerCase(), name: n, cat: 'shape', svg, draw: label(n)}));
 
 const VEH = [
@@ -939,6 +951,89 @@ const SPOOKY = [
   ${starP(60, 70, 18, 8)}${starP(340, 70, 18, 8)}${starP(200, 60, 12, 5)}${grave}`}
 ].map(a => ({...a, cat: 'spooky'}));
 ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...SPOOKY);
+/* ---------- space ---------- */
+const ring = (cx, cy, R, r, Ry, ry) => `M${cx - R} ${cy}A${R} ${Ry} 0 0 0 ${cx + R} ${cy}L${cx + r} ${cy}A${r} ${ry} 0 0 1 ${cx - r} ${cy}Z`;
+const saturn = (cx, cy, s) => `<g transform="translate(${cx} ${cy}) scale(${s})" stroke-width="${P2(5 / s, 2)}"><ellipse${W} cx="0" cy="0" rx="170" ry="46"/><ellipse${W} cx="0" cy="0" rx="122" ry="28"/><circle${W} cx="0" cy="0" r="90"/><path d="M-84 -34Q0 -14 84 -34M-88 24Q0 44 88 24"/><path${W} d="${ring(0, 0, 170, 122, 46, 28)}"/></g>`;
+const crater = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+const comet = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" stroke-width="${P2(5 / s, 2)}"><path${W} d="M0 -14L-90 -40L-60 -10L-110 0L-60 10L-90 40L0 14Z"/>${starP(0, 0, 24, 11)}</g>`;
+const SPACE = [
+ {id: 'spc-saturn', name: 'Saturn', svg: `${saturn(200, 190, 1)}${starP(60, 60, 20, 9)}${starP(340, 330, 22, 10)}${starP(330, 60, 12, 5)}${starP(70, 330, 12, 5)}`},
+ {id: 'spc-earth', name: 'Earth and Moon', svg: `
+  <circle${W} cx="170" cy="210" r="130"/>
+  <path${W} d="M100 120C130 100 170 120 160 150C150 176 120 170 110 196C100 220 70 214 60 196C52 160 70 136 100 120Z"/>
+  <path${W} d="M200 180C230 160 280 170 290 200C298 236 266 250 250 280C236 304 206 300 204 274C202 248 180 230 186 206Z"/>
+  <path${W} d="M120 270C140 260 160 276 150 296C140 314 110 310 112 292Z"/>
+  <circle${W} cx="336" cy="74" r="44"/>${crater(320, 62, 10)}${crater(350, 92, 8)}${crater(352, 56, 5)}
+  ${starP(50, 50, 16, 7)}${starP(250, 40, 12, 5)}${starP(370, 200, 14, 6)}`},
+ {id: 'spc-system', name: 'Planets', svg: `
+  <circle${W} cx="0" cy="200" r="90"/>${rays(0, 200, 104, 130, 16)}
+  <circle${W} cx="152" cy="200" r="13"/><circle${W} cx="194" cy="200" r="18"/>
+  <circle${W} cx="246" cy="200" r="22"/><path${W} d="M232 192C238 184 252 186 254 196C250 206 236 204 232 192Z"/>
+  <circle${W} cx="318" cy="200" r="34"/><path d="M286 188H350M284 204H352M290 218H346"/>
+  ${saturn(330, 310, .28)}<circle${W} cx="240" cy="320" r="20"/><circle${W} cx="140" cy="320" r="16"/>
+  ${starP(120, 60, 16, 7)}${starP(220, 80, 10, 4)}${starP(340, 70, 18, 8)}${starP(60, 340, 12, 5)}`},
+ {id: 'spc-moon', name: 'Sleepy moon', svg: `
+  <circle${W} cx="200" cy="200" r="140"/>
+  ${crater(130, 120, 18)}${crater(270, 280, 22)}${crater(290, 130, 12)}${crater(120, 270, 10)}
+  <path d="M146 200q22 18 44 0M214 200q22 18 44 0M180 252q22 14 44 0"/>
+  <ellipse cx="140" cy="232" rx="14" ry="9"/><ellipse cx="264" cy="232" rx="14" ry="9"/>
+  ${starP(40, 40, 18, 8)}${starP(370, 50, 14, 6)}${starP(360, 360, 18, 8)}${starP(40, 360, 12, 5)}
+  <path d="M310 30l18 0l-18 18l18 0M346 6l12 0l-12 12l12 0"/>`},
+ {id: 'spc-rocket', name: 'Rocket', svg: `
+  <path${W} d="M170 300C150 330 170 360 200 380C230 360 250 330 230 300Z"/><path d="M186 316Q200 340 214 316"/>
+  <path${W} d="M164 230L110 300L166 290Z"/><path${W} d="M236 230L290 300L234 290Z"/>
+  <path${W} d="M200 40C140 90 140 220 160 300H240C260 220 260 90 200 40Z"/>
+  <path d="M172 100H228"/><circle${W} cx="200" cy="170" r="30"/><circle${W} cx="200" cy="170" r="18"/>
+  <path d="M164 260H236"/><path${W} d="M190 290V300H210V290Z"/>
+  ${saturn(330, 90, .3)}${starP(60, 70, 18, 8)}${starP(80, 300, 14, 6)}${starP(330, 300, 16, 7)}${starP(110, 170, 10, 4)}`},
+ {id: 'spc-astrocat', name: 'Astronaut cat', svg: `
+  ${catSit(200, 225, .95, {extra: '<circle cx="200" cy="158" r="100" fill="none"/><path d="M262 72L284 38"/><circle cx="288" cy="32" r="8" fill="#fff"/>'})}
+  ${starP(50, 50, 18, 8)}${starP(360, 120, 14, 6)}${starP(50, 250, 12, 5)}<circle${W} cx="60" cy="330" r="26"/><path d="M36 322Q60 332 84 320"/>`},
+ {id: 'spc-ufo', name: 'Flying saucer', svg: `
+  <path${W} d="M150 260L110 360H290L250 260Z" opacity="1"/>
+  <path${W} d="M120 180C120 110 280 110 280 180Z"/>
+  <circle${W} cx="200" cy="150" r="26"/><ellipse${K} cx="191" cy="148" rx="5" ry="7"/><ellipse${K} cx="209" cy="148" rx="5" ry="7"/><path d="M192 162q8 6 16 0M190 124L178 100M210 124L222 100"/><circle${W} cx="176" cy="96" r="7"/><circle${W} cx="224" cy="96" r="7"/>
+  <path${W} d="M40 210C40 170 360 170 360 210C360 250 40 250 40 210Z"/>
+  ${[90, 145, 200, 255, 310].map(x => `<circle${W} cx="${x}" cy="214" r="11"/>`).join('')}
+  ${starP(50, 60, 16, 7)}${starP(350, 60, 18, 8)}${starP(60, 330, 12, 5)}${starP(350, 320, 14, 6)}`},
+ {id: 'spc-stars', name: 'Shooting stars', svg: `${comet(300, 110, 1.2)}${comet(170, 250, .9)}${comet(330, 320, .6)}${starP(80, 80, 40, 17)}${starP(200, 360, 14, 6)}${starP(200, 60, 14, 6)}<path${W} d="M70 290A38 38 0 1 0 106 342A29 29 0 1 1 70 290Z"/>`}
+].map(a => ({...a, cat: 'space'}));
+
+/* ---------- more unicorns ---------- */
+const balloon = (x, y, tx, ty) => `<path d="M${x} ${y + 34}Q${x - 10} ${(y + ty) / 2} ${tx} ${ty}"/><ellipse${W} cx="${x}" cy="${y}" rx="26" ry="32"/><path${W} d="M${x - 6} ${y + 38}L${x} ${y + 31}L${x + 6} ${y + 38}Z"/>`;
+const UNI2 = [
+ {id: 'un-portrait', name: 'Unicorn with flowers', svg: uniAt(40, 350, 1.7, {extra: `${place(238, 96, .32, 0, daisy(0, 0), 3)}${place(218, 130, .3, 0, daisy(0, 0), 3)}${place(212, 170, .28, 0, daisy(0, 0), 3)}`})},
+ {id: 'un-cloud', name: 'Unicorn on a cloud', svg: `${[130, 105, 80].map(r => `<path${W} d="M${400 - r - 25} 400A${r + 25} ${r + 25} 0 0 1 ${400 + r + 25} 400Z"/>`).join('')}<path${W} d="M325 400A75 75 0 0 1 475 400Z"/>${cl(190, 330, 2)}${uniAt(190, 230, .65)}${starP(50, 60, 16, 7)}${starP(130, 40, 10, 4)}`},
+ {id: 'un-balloons', name: 'Unicorn with balloons', svg: `${balloon(310, 60, 300, 196)}${balloon(360, 110, 300, 196)}${balloon(258, 80, 300, 196)}${uniAt(170, 240, .85)}<path d="M20 352H380"/>`},
+ {id: 'un-baby', name: 'Mama and baby unicorn', svg: `${uniAt(140, 235, .8)}${uniAt(310, 285, .45, {flip: true})}${heartP(240, 80, 1)}${starP(60, 60, 14, 6)}<path d="M10 352H390"/>`},
+ {id: 'un-space', name: 'Unicorn in space', svg: `${saturn(320, 80, .35)}<circle${W} cx="340" cy="320" r="28"/>${crater(332, 312, 6)}${uniAt(200, 210, .8, {extra: wing})}${starP(60, 60, 18, 8)}${starP(200, 40, 10, 4)}${starP(360, 230, 14, 6)}${starP(60, 300, 12, 5)}${starP(120, 370, 10, 4)}`},
+ {id: 'un-meadow', name: 'Unicorn meadow', svg: `${uniAt(190, 225, .9)}${tulip(50, 330)}<path d="M50 352V336"/>${tulip(340, 320)}<path d="M340 352V330"/>${daisy(360, 60)}<path${W} d="M40 80C40 50 90 40 100 70C120 64 130 90 110 100H44C30 100 30 84 40 80Z"/><path d="M10 352H390"/>`}
+].map(a => ({...a, cat: 'uni'}));
+ART.splice(ART.findIndex(a => a.id === 'un-friends'), 0, ...UNI2);
+
+/* ---------- elephants ---------- */
+const elephant = `
+ <path d="M84 214Q64 236 70 268"/><path${W} d="M70 268l-8 12l14 -2l2 12l6 -16Z"/>
+ ${[100, 140, 204, 244].map(x => `<rect${W} x="${x}" y="246" width="36" height="96" rx="14"/><path d="M${x + 8} 342q4 -8 8 0M${x + 20} 342q4 -8 8 0"/>`).join('')}
+ <ellipse${W} cx="174" cy="228" rx="98" ry="74"/>
+ <path${W} d="M300 196C318 226 326 262 352 262C372 262 378 238 364 230C352 224 342 236 352 244C336 244 330 214 324 180Z"/>
+ <circle${W} cx="272" cy="166" r="62"/>
+ <path${W} d="M250 120C198 104 170 150 182 196C192 232 228 242 254 222C264 196 266 156 250 120Z"/>
+ <path d="M214 150Q206 180 222 206"/>
+ <ellipse${K} cx="292" cy="154" rx="6" ry="8"/><circle cx="294" cy="150" r="2.2" fill="#fff" stroke="none"/>
+ <path d="M300 146l6 -4M302 152l7 -1"/>
+ <ellipse cx="300" cy="184" rx="10" ry="7"/><path d="M286 210q12 8 22 -2"/>`;
+const eleAt = (x, y, s, o = {}) => `<g transform="translate(${x} ${y}) scale(${o.flip ? -s : s} ${s}) translate(-200 -215)" stroke-width="${P2(5 / s, 2)}">${o.under || ''}${elephant}${o.extra || ''}</g>`;
+const drops = (x, y) => `<path${W} d="M${x} ${y - 14}C${x + 10} ${y - 2} ${x + 10} ${y + 10} ${x} ${y + 10}C${x - 10} ${y + 10} ${x - 10} ${y - 2} ${x} ${y - 14}Z"/>`;
+const ELE = [
+ {id: 'el-elephant', name: 'Elephant', svg: `${eleAt(190, 225, .95)}${daisy(60, 70)}${tulip(360, 320)}<path d="M360 352V334"/><path d="M10 352H390"/>`},
+ {id: 'el-bath', name: 'Bath time', svg: `${eleAt(170, 240, .85)}${[[322, 236], [340, 196], [352, 156], [352, 116], [334, 82], [306, 66]].map(([x, y]) => drops(x, y)).join('')}<path${W} d="M10 330Q200 300 390 330V352H10Z"/>`},
+ {id: 'el-baby', name: 'Mama and baby elephant', svg: `${eleAt(150, 235, .78)}${eleAt(320, 285, .45, {flip: true})}${heartP(250, 70, 1.1)}<path d="M10 352H390"/>`},
+ {id: 'el-balloon', name: 'Elephant with balloon', svg: `${balloon(340, 70, 340, 180)}${eleAt(180, 240, .85)}${starP(60, 60, 16, 7)}<path d="M10 352H390"/>`},
+ {id: 'el-cat', name: 'Elephant and the cat', svg: `${eleAt(160, 235, .8)}${catSit(330, 290, .4)}${cl(300, 70, 1)}<path d="M10 352H390"/>`},
+ {id: 'el-circus', name: 'Elephant on a ball', svg: `<circle${W} cx="190" cy="300" r="60"/><path d="M130 300Q190 260 250 300M190 240V360"/>${eleAt(190, 164, .6)}${starP(60, 60, 16, 7)}${starP(340, 60, 16, 7)}${starP(340, 300, 14, 6)}<path d="M10 360H390"/>`}
+].map(a => ({...a, cat: 'ele'}));
+ART.splice(ART.findIndex(a => a.id === 'car'), 0, ...SPACE, ...ELE);
 /* a picture for every letter, drawn in a 200x200 box under the letters */
 const piñataCones = [-90, -18, 54, 126, 198].map(d => { const a = d * Math.PI / 180, Q = (r, t) => `${P2(100 + r * Math.cos(a + t))} ${P2(110 + r * Math.sin(a + t))}`;
  return `<path${W} d="M${Q(38, -.42)}L${Q(92, 0)}L${Q(38, .42)}Z"/>`; }).join('');
